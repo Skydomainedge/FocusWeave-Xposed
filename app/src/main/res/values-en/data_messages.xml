@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dt_framework_disconnected">Not connected</string>
+    <string name="dt_scope_unknown">Unknown</string>
+    <string name="dt_sync_waiting">Not synced: waiting for the framework connection</string>
+    <string name="dt_local_unavailable">Local configuration is unavailable; writing and syncing have stopped: %1$s</string>
+    <string name="dt_connection_lost">Connection lost</string>
+    <string name="dt_scope_service_lost">Unknown: service disconnected</string>
+    <string name="dt_sync_disconnected">Not synced: disconnected; will retry after reconnecting</string>
+    <string name="dt_app_unavailable">The app is uninstalled or not visible. Refresh the list; changes were not saved.</string>
+    <string name="dt_save_blocked">Save rejected: %1$s</string>
+    <string name="dt_source_limit">Save rejected: each rule can select at most 32 sources</string>
+    <string name="dt_source_invalid">Save rejected: sources must have regular app UIDs and cannot share the target UID</string>
+    <string name="dt_local_commit_failed">Local commit returned false</string>
+    <string name="dt_local_cache_mismatch">Local interface cache mismatch</string>
+    <string name="dt_sync_pending">Not synced: local revision %1$d is waiting to be sent</string>
+    <string name="dt_local_save_failed">Local save failed; changes are unconfirmed: %1$s</string>
+    <string name="dt_sync_local_failed">Not synced: local write failed</string>
+    <string name="dt_rule_removed_unavailable">%1$s is uninstalled or not visible: the old rule was removed</string>
+    <string name="dt_rule_removed_uid_changed">The UID for %1$s has changed: the old rule was removed. Configure it again.</string>
+    <string name="dt_rule_removed_uid_invalid">%1$s does not have a regular app UID: the old rule was removed</string>
+    <string name="dt_rule_disabled">%1$s: %2$s; the rule was disabled</string>
+    <string name="dt_cleanup_failed">An uninstall, UID change, or shared UID was detected, but saving the invalid-rule cleanup failed. The remote update is unconfirmed; please retry.</string>
+    <string name="dt_sync_cleanup_failed">Not synced: saving the invalid-rule cleanup failed</string>
+    <string name="dt_scan_failed">Scan failed: %1$s; the previous list was kept</string>
+    <string name="dt_version_unknown">Version unknown</string>
+    <string name="dt_scope_system_selected">system (system_server) is selected</string>
+    <string name="dt_scope_android_only">Error: only android is selected; change it to system (system_server)</string>
+    <string name="dt_scope_system_missing">system is not selected (system_server; set it manually)</string>
+    <string name="dt_scope_read_failed">Unknown: failed to read scope (%1$s)</string>
+    <string name="dt_sync_requirements">Not synced: API ≥102 and valid local configuration are required</string>
+    <string name="dt_app_uid_invalid">The app UID is no longer valid. Refresh the list.</string>
+    <string name="dt_remote_commit_failed">Remote commit returned false</string>
+    <string name="dt_framework_cache_mismatch">Framework interface cache mismatch (not a Hook acknowledgment)</string>
+    <string name="dt_connection_changed">Connection changed</string>
+    <string name="dt_sync_submitted">Submitted to the framework · revision %1$d (not a Hook acknowledgment)</string>
+    <string name="dt_sync_failed">Not synced: %1$s; local configuration was kept. Refresh or reconnect to retry.</string>
+    <string name="dt_blocked_uid">System / non-regular app UID: only appId 10000–19999 can be configured</string>
+    <string name="dt_blocked_shared_uid">Shared UIDs cannot be controlled independently; enabling is rejected</string>
+    <string name="dt_blocked_disabled">The app is disabled; its rule cannot be enabled</string>
+</resources>

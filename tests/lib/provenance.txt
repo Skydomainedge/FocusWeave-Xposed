@@ -1,0 +1,5 @@
+TEST-ONLY dependency; never added to app build/runtime dependencies.
+Artifact: com.vaadin.external.google:android-json:0.0.20131108.vaadin1
+URL: https://repo.maven.apache.org/maven2/com/vaadin/external/google/android-json/0.0.20131108.vaadin1/android-json-0.0.20131108.vaadin1.jar
+SHA-256: dfb7bae2f404cfe0b72b4d23944698cb716b7665171812a0a4d0f5926c0fac79
+Android-derived org.json implementation (Apache-2.0); used to execute codec tests on JDK instead of non-executable android.jar stubs. It is not an Android37 runtime or proof of identical OEM parser behavior. JsonSyntax independently enforces strict JSON, duplicate-key rejection, depth, token and length bounds before org.json.

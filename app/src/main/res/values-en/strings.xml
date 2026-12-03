@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FocusWeave</string>
+    <string name="module_description">Manage audio focus per app while preserving system safety paths. Requires LSPosed with Modern API 102.</string>
+</resources>

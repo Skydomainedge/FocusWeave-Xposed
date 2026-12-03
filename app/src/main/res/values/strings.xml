@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">焦点织控</string>
+    <string name="module_description">按应用管理音频焦点，保留系统安全路径。需要支持 Modern API 102 的 LSPosed。</string>
+    <style name="Theme.FocusWeave" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#6750A4</item>
+    </style>
+</resources>

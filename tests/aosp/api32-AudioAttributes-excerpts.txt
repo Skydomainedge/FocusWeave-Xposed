@@ -1,0 +1,48 @@
+SOURCE https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-12.1.0_r1/media/java/android/media/AudioAttributes.java
+537: 
+538:     /**
+539:      * Return the content type.
+540:      * @return one of the values that can be set in {@link Builder#setContentType(int)}
+541:      */
+542:     public int getContentType() {
+543:         return mContentType;
+544:     }
+545: 
+546:     /**
+547:      * Return the usage.
+548:      * @return one of the values that can be set in {@link Builder#setUsage(int)}
+549:      */
+550:     public int getUsage() {
+551:         if (isSystemUsage(mUsage)) {
+552:             return USAGE_UNKNOWN;
+553:         }
+554:         return mUsage;
+555:     }
+556: 
+557:     /**
+559:      * Return the system usage.
+560:      * @return one of the values that can be set in {@link Builder#setUsage(int)} or
+561:      * {@link Builder#setSystemUsage(int)}
+562:      */
+563:     @SystemApi
+564:     public int getSystemUsage() {
+565:         return mUsage;
+566:     }
+567: 
+568:     /**
+569:      * @hide
+570:      * Return the capture preset.
+571:      * @return one of the values that can be set in {@link Builder#setCapturePreset(int)} or a
+590:      * Return all the flags, even the non-public ones.
+591:      * Internal use only
+592:      * @return a combined mask of all flags
+593:      */
+594:     @SystemApi
+595:     public int getAllFlags() {
+596:         return (mFlags & FLAG_ALL);
+597:     }
+598: 
+599:     /**
+600:      * @hide
+601:      * Return the Bundle of data.
+602:      * @return a copy of the Bundle for this instance, may be null.

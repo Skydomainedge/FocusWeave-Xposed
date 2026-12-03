@@ -1,0 +1,235 @@
+{
+  "orchestrator": "M3E-ORCH-V1-20261202-97061e5bfd0e",
+  "expert": "M3E-V2-20261202-S5-C14-436903cdc170",
+  "expert_version": "2.0.0",
+  "atomic_reading": "one resource per tool action, each full body under12288 bytes; large citations only bounded prefix",
+  "hash_note": "whole-file identities from exact expert-index; core eight matched actual Android sha256sum; prefix content hash not separately captured, not represented as full consumption",
+  "budget_note": "No tokenizer used, no exact token-savings claim. No whole repository or source corpus prefetch. Multiple actual UI routes required several relevant references.",
+  "script_self_check": "NOT RUN (no bundled script execution or Skill modifications); identity hash and manual route receipts verified",
+  "records": [
+    {
+      "order": 1,
+      "route": "triage",
+      "skill": "m3e-dev-orchestrator",
+      "path": "SKILL.md",
+      "whole_file_sha256": null,
+      "whole_file_utf8_bytes": null,
+      "consumed_fragment": "full",
+      "reason": "Brownfield selection and lazy-load gate"
+    },
+    {
+      "order": 2,
+      "route": "identity",
+      "skill": "m3e-dev-orchestrator",
+      "path": "references/expert-index.json",
+      "whole_file_sha256": null,
+      "whole_file_utf8_bytes": null,
+      "consumed_fragment": "full",
+      "reason": "bind installed expert v2"
+    },
+    {
+      "order": 3,
+      "route": "identity",
+      "skill": "m3e-tactile-ui",
+      "path": "SKILL.md",
+      "whole_file_sha256": "a273a92a8b664b4059172b5ddc50258d466d05448210a18e5875fba9057eae1f",
+      "whole_file_utf8_bytes": 2347,
+      "consumed_fragment": "full",
+      "reason": "entry; actual SHA matched"
+    },
+    {
+      "order": 4,
+      "route": "identity",
+      "skill": "m3e-tactile-ui",
+      "path": "references/source-baseline.md",
+      "whole_file_sha256": "5cf6608b4e4e8a4d950d2b8b036e87b7a490e3619fa92b081e2ba5e79859e89a",
+      "whole_file_utf8_bytes": 7367,
+      "consumed_fragment": "full",
+      "reason": "lane and fingerprint; actual SHA matched"
+    },
+    {
+      "order": 5,
+      "route": "identity",
+      "skill": "m3e-tactile-ui",
+      "path": "references/version-lock.json",
+      "whole_file_sha256": "df42362837da2d7f54088ddb2de30dc75cc24a26f814d120a5c8bf926ad39ef1",
+      "whole_file_utf8_bytes": 9794,
+      "consumed_fragment": "full",
+      "reason": "same existing artifact; actual SHA matched"
+    },
+    {
+      "order": 6,
+      "route": "brownfield",
+      "skill": "m3e-dev-orchestrator",
+      "path": "playbooks/02-legacy-brownfield-adopt.md",
+      "whole_file_sha256": null,
+      "whole_file_utf8_bytes": null,
+      "consumed_fragment": "full",
+      "reason": "single selected B playbook, no other playbook prefetched"
+    },
+    {
+      "order": 7,
+      "route": "visual",
+      "skill": "m3e-tactile-ui",
+      "path": "references/visual-and-layout.md",
+      "whole_file_sha256": "b7009d7959eca560e19b2979bd3aa7eed858c693328cd87d9138d3f7bd2780a5",
+      "whole_file_utf8_bytes": 4287,
+      "consumed_fragment": "full",
+      "reason": "roles/grouping/layout; actual SHA matched"
+    },
+    {
+      "order": 8,
+      "route": "flow",
+      "skill": "m3e-tactile-ui",
+      "path": "references/ux-flows-and-hci.md",
+      "whole_file_sha256": "d4a89cc4dbd19a2891d66a65d6b2a01978298d9137cb8bb0d42de1177756d1cf",
+      "whole_file_utf8_bytes": 8520,
+      "consumed_fragment": "full",
+      "reason": "return/IME/state/confirmation; actual SHA matched"
+    },
+    {
+      "order": 9,
+      "route": "i18n",
+      "skill": "m3e-tactile-ui",
+      "path": "references/i18n-and-l10n.md",
+      "whole_file_sha256": "317ff33038ed8cf24deec9a634fbe794df65f97b99e473fba027adc95b61938f",
+      "whole_file_utf8_bytes": 9083,
+      "consumed_fragment": "full",
+      "reason": "Android resource branch; actual SHA matched"
+    },
+    {
+      "order": 10,
+      "route": "i18n",
+      "skill": "m3e-tactile-ui",
+      "path": "templates/i18n-usage.md",
+      "whole_file_sha256": "8da37cca0b6fbfd191bc2031d5566a514bc212f7941ecedf95993d387a1625c7",
+      "whole_file_utf8_bytes": 5960,
+      "consumed_fragment": "full",
+      "reason": "quantity vs format count, XML not ICU"
+    },
+    {
+      "order": 11,
+      "route": "components",
+      "skill": "m3e-tactile-ui",
+      "path": "references/component-recipes.md",
+      "whole_file_sha256": "4197a2c4544c40cc6f164c547f8829c36620e31d8f58dc392ed9b0570c607388",
+      "whole_file_utf8_bytes": 4128,
+      "consumed_fragment": "full",
+      "reason": "public Compose boundary; actual SHA matched"
+    },
+    {
+      "order": 12,
+      "route": "motion",
+      "skill": "m3e-tactile-ui",
+      "path": "references/motion-and-morph.md",
+      "whole_file_sha256": "c6adb52da5afcc8315a34d38229f666f55b6fb97c8ad37ba4bf314498533de99",
+      "whole_file_utf8_bytes": 4078,
+      "consumed_fragment": "full",
+      "reason": "no decorative animation or invented springs; actual SHA matched"
+    },
+    {
+      "order": 13,
+      "route": "i18n",
+      "skill": "m3e-tactile-ui",
+      "path": "templates/i18n-template.xml",
+      "whole_file_sha256": "bdb1f85d3583792434d41748ec4482fb423e8714daaa58b1bb61353f50e0751a",
+      "whole_file_utf8_bytes": 2413,
+      "consumed_fragment": "full",
+      "reason": "Android template selected, not Web template"
+    },
+    {
+      "order": 14,
+      "route": "delivery",
+      "skill": "m3e-tactile-ui",
+      "path": "references/anti-slop-audit.md",
+      "whole_file_sha256": "dde2631f53e08a568ff38b9e291332917c182f277fc7f4f655af6cafeafe6a3d",
+      "whole_file_utf8_bytes": 3564,
+      "consumed_fragment": "full",
+      "reason": "no card quota/false success/readability"
+    },
+    {
+      "order": 15,
+      "route": "delivery",
+      "skill": "m3e-tactile-ui",
+      "path": "templates/ux-flow-checklist.md",
+      "whole_file_sha256": "9b9605b613ec5897c29afd09e66c25a2e7ca195b280a8477a5ecdd37a8ef7b04",
+      "whole_file_utf8_bytes": 5146,
+      "consumed_fragment": "full",
+      "reason": "targeted not-run matrix"
+    },
+    {
+      "order": 16,
+      "route": "delivery",
+      "skill": "m3e-tactile-ui",
+      "path": "templates/decision-record.md",
+      "whole_file_sha256": "117efdb3c1b38f8b8b74f5bb3e06393743d5af981f06239cf26bc7c9fb76edc8",
+      "whole_file_utf8_bytes": 993,
+      "consumed_fragment": "full",
+      "reason": "decision record format"
+    },
+    {
+      "order": 17,
+      "route": "citations",
+      "skill": "m3e-tactile-ui",
+      "path": "references/source-citations.md",
+      "whole_file_sha256": "55af0831390d904d46a677baddf26b81ded898827296021a8fd119d54557bcdc",
+      "whole_file_utf8_bytes": 121480,
+      "consumed_fragment": "prefix maxChars=4500 only; truncated; NOT fully read",
+      "reason": "navigation IDs prefix; not full corpus"
+    },
+    {
+      "order": 18,
+      "route": "api",
+      "skill": "m3e-tactile-ui",
+      "path": "references/conflict-ledger.md",
+      "whole_file_sha256": "2dff6c3b4987a92d93379735e96e9cb5f5b1c7b3f05d35715fdd51622a886640",
+      "whole_file_utf8_bytes": 7027,
+      "consumed_fragment": "full",
+      "reason": "C01/C04/C06/C08/C10/C12/C13 relevant; version lock reused, not reread"
+    }
+  ],
+  "preview6_delta": {
+    "mode": "C Feature Delta",
+    "reused_same_hash": [
+      "expert SKILL.md",
+      "source-baseline.md",
+      "version-lock.json",
+      "visual-and-layout.md",
+      "motion-and-morph.md",
+      "ux-flows-and-hci.md",
+      "component-recipes.md",
+      "conflict-ledger.md",
+      "anti-slop-audit.md",
+      "ux-flow-checklist.md"
+    ],
+    "new_reads": [
+      {
+        "skill": "m3e-dev-orchestrator",
+        "path": "playbooks/03-feature-delta-response.md",
+        "fragment": "full",
+        "reason": "only existing M3E UI delta; no Brownfield reload"
+      },
+      {
+        "skill": "m3e-tactile-ui",
+        "path": "references/sources/androidx-1.5.0/MotionScheme.kt",
+        "fragment": "prefix maxChars=11500; truncated near end; public methods section consumed, not entire source",
+        "reason": "actual generic public spatial/effects APIs for Android1.5 motion"
+      }
+    ],
+    "parameter_classification": "no hard durations; public theme specs;1/5 width parallax and1/2dp search border are documented product choices",
+    "device_motion_validation": "NOT RUN"
+  },
+  "preview7_delta": {
+    "mode": "C Feature Delta",
+    "reused_same_hash": [
+      "orchestrator C playbook",
+      "M3E v2 visual/layout",
+      "motion-and-morph",
+      "UX/HCI",
+      "Material3 1.5 MotionScheme public source segment"
+    ],
+    "new_skill_reads": [],
+    "reason": "specific tab crossfade -> ordered reciprocal horizontal slide; no unrelated API or shape changes",
+    "not_run": "device animation frame/recording verification"
+  }
+}

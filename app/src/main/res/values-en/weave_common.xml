@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fw_brand">@string/app_name</string>
+    <string name="fw_destination_overview">Overview</string>
+    <string name="fw_destination_apps">Apps</string>
+    <string name="fw_destination_guide">Guide</string>
+    <string name="fw_sources_title">Trigger sources</string>
+    <string name="fw_rule_title">App rules</string>
+    <string name="fw_back">Back</string>
+    <string name="fw_refresh">Refresh and check</string>
+    <string name="fw_retry">Retry</string>
+    <string name="fw_clear_search">Clear search</string>
+    <string name="fw_save_error">Change not confirmed</string>
+    <string name="fw_scan_error">Could not refresh apps</string>
+    <string name="fw_identity_notices">App identity changed</string>
+    <string name="fw_block_system_uid">System or non-app UID cannot be configured. Only appId 10000–19999 is supported.</string>
+    <string name="fw_block_shared_uid">This app shares a UID with other packages. Its rule cannot be enabled independently.</string>
+    <string name="fw_block_disabled">This app is disabled. Its rule cannot be enabled.</string>
+    <string name="fw_app_missing">App unavailable</string>
+    <string name="fw_app_missing_body">The app may have been uninstalled, or scanning may still be in progress. Existing rules cannot be edited here. Refresh to check.</string>
+    <string name="fw_back_to_apps">Back to apps</string>
+</resources>

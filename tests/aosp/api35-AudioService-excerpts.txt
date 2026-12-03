@@ -1,0 +1,90 @@
+SOURCE https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/services/core/java/com/android/server/audio/AudioService.java
+10285:     public int requestAudioFocus(AudioAttributes aa, int durationHint, IBinder cb,
+10286:             IAudioFocusDispatcher fd, String clientId, String callingPackageName,
+10287:             String attributionTag, int flags, IAudioPolicyCallback pcb, int sdk) {
+10288:         if ((flags & AudioManager.AUDIOFOCUS_FLAG_TEST) != 0) {
+10289:             throw new IllegalArgumentException("Invalid test flag");
+10290:         }
+10291:         final int uid = Binder.getCallingUid();
+10292:         MediaMetrics.Item mmi = new MediaMetrics.Item(mMetricsId + "focus")
+10293:                 .setUid(uid)
+10294:                 //.putInt("durationHint", durationHint)
+10295:                 .set(MediaMetrics.Property.CALLING_PACKAGE, callingPackageName)
+10296:                 .set(MediaMetrics.Property.CLIENT_NAME, clientId)
+10297:                 .set(MediaMetrics.Property.EVENT, "requestAudioFocus")
+10298:                 .set(MediaMetrics.Property.FLAGS, flags);
+10299: 
+10300:         // permission checks
+10301:         if (aa != null && !isValidAudioAttributesUsage(aa)) {
+10302:             final String reason = "Request using unsupported usage";
+10303:             Log.w(TAG, reason);
+10304:             mmi.set(MediaMetrics.Property.EARLY_RETURN, reason)
+10305:                     .record();
+10306:             return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+10307:         }
+10308:         if ((flags & AudioManager.AUDIOFOCUS_FLAG_LOCK) == AudioManager.AUDIOFOCUS_FLAG_LOCK) {
+10309:             if (AudioSystem.IN_VOICE_COMM_FOCUS_ID.equals(clientId)) {
+10310:                 if (PackageManager.PERMISSION_GRANTED != mContext.checkCallingOrSelfPermission(
+10311:                             MODIFY_PHONE_STATE)) {
+10312:                     final String reason = "Invalid permission to (un)lock audio focus";
+10313:                     Log.e(TAG, reason, new Exception());
+10314:                     mmi.set(MediaMetrics.Property.EARLY_RETURN, reason)
+10315:                             .record();
+10316:                     return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+10317:                 }
+10318:             } else {
+10319:                 // only a registered audio policy can be used to lock focus
+10320:                 synchronized (mAudioPolicies) {
+10321:                     if (!mAudioPolicies.containsKey(pcb.asBinder())) {
+10322:                         final String reason =
+10323:                                 "Invalid unregistered AudioPolicy to (un)lock audio focus";
+10324:                         Log.e(TAG, reason);
+10325:                         mmi.set(MediaMetrics.Property.EARLY_RETURN, reason)
+10326:                                 .record();
+10327:                         return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+10328:                     }
+10329:                 }
+10330:             }
+10331:         }
+10332: 
+10333:         if (callingPackageName == null || clientId == null || aa == null) {
+10334:             final String reason = "Invalid null parameter to request audio focus";
+10335:             Log.e(TAG, reason);
+10336:             mmi.set(MediaMetrics.Property.EARLY_RETURN, reason)
+10337:                     .record();
+10338:             return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+10339:         }
+10340: 
+10341:         // does caller have system privileges to bypass HardeningEnforcer
+10342:         boolean permissionOverridesCheck = false;
+10343:         if ((mContext.checkCallingOrSelfPermission(MODIFY_AUDIO_SETTINGS_PRIVILEGED)
+10344:                 == PackageManager.PERMISSION_GRANTED)
+10345:                 || (mContext.checkCallingOrSelfPermission(MODIFY_AUDIO_ROUTING)
+10346:                 == PackageManager.PERMISSION_GRANTED)) {
+10347:             permissionOverridesCheck = true;
+10348:         } else if (uid < UserHandle.AID_APP_START) {
+10349:             permissionOverridesCheck = true;
+10350:         }
+10351: 
+10352:         final long token = Binder.clearCallingIdentity();
+10353:         try {
+10354:             if (!permissionOverridesCheck && mHardeningEnforcer.blockFocusMethod(uid,
+10355:                     HardeningEnforcer.METHOD_AUDIO_MANAGER_REQUEST_AUDIO_FOCUS,
+10356:                     clientId, durationHint, callingPackageName, attributionTag, sdk)) {
+10357:                 final String reason = "Audio focus request blocked by hardening";
+10358:                 Log.w(TAG, reason);
+10359:                 mmi.set(MediaMetrics.Property.EARLY_RETURN, reason).record();
+10360:                 return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+10361:             }
+10362:         } finally {
+10363:             Binder.restoreCallingIdentity(token);
+10364:         }
+10365: 
+10366:         mmi.record();
+10367:         return mMediaFocusControl.requestAudioFocus(aa, durationHint, cb, fd,
+10368:                 clientId, callingPackageName, flags, sdk,
+10369:                 forceFocusDuckingForAccessibility(aa, durationHint, uid), -1 /*testUid, ignored*/,
+10370:                 permissionOverridesCheck);
+10371:     }
+10372: 
+10373:     /** see {@link AudioManager#requestAudioFocusForTest(AudioFocusRequest, String, int, int)} */

@@ -1,0 +1,18 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+*.jks
+*.keystore
+.signing/
+tests/out/
+verification/
+*.log
+
+# Local compiler byproducts and private SSH/signing material
+__pycache__/
+*.pyc
+*.class
+.ssh/
+*.pem
+*.key

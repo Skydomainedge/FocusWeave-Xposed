@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="al_title">应用规则</string>
+    <string name="al_scope">仅当前 Android 用户；按包名和 UID 区分同名应用。</string>
+    <string name="al_search">搜索名称、包名或 UID</string>
+    <string name="al_show_system">显示系统应用</string>
+    <string name="al_identity">UID %1$s · target SDK %2$d</string>
+    <string name="al_app_enabled">应用已启用</string>
+    <string name="al_app_disabled">应用已停用</string>
+    <string name="al_loading">正在后台扫描；保留上次列表…</string>
+    <string name="al_empty">没有匹配应用</string>
+    <string name="al_empty_help">修改关键词或显示系统应用；扫描失败时可重试，不会清空旧列表。</string>
+    <string name="al_configured">已配置 · 继续调整</string>
+    <string name="al_available">其他应用 · 添加规则</string>
+    <string name="al_open_rule">打开 %1$s 的规则</string>
+    <string name="al_rule_waiting">规则已启用 · 总开关关闭</string>
+    <string name="al_rule_on">规则已启用</string>
+    <string name="al_rule_saved">已保留自定义选项 · 规则关闭</string>
+    <string name="al_rule_off">规则关闭 · 系统默认</string>
+    <string name="rd_enable">启用此应用规则</string>
+    <string name="rd_enable_help">仅对当前包名与 UID 有效；身份变化后旧规则不继续使用。</string>
+    <string name="rd_master_off">总开关关闭：仍可编辑并保存选项，开启总开关后才参与后续焦点策略。</string>
+    <string name="rd_incoming">受到打断时</string>
+    <string name="rd_incoming_help">为此应用保留符合条件的普通媒体焦点</string>
+    <string name="rd_gain">忽略永久失焦</string>
+    <string name="rd_gain_help">仅处理符合条件的普通媒体永久失焦。</string>
+    <string name="rd_transient">忽略短暂打断</string>
+    <string name="rd_transient_help">仍排除电话、闹钟等安全路径。</string>
+    <string name="rd_duck">压低策略 · 三选一</string>
+    <string name="rd_duck_system">系统处理</string>
+    <string name="rd_duck_system_help">SYSTEM · 保持系统默认压低行为。</string>
+    <string name="rd_duck_ignore">忽略压低</string>
+    <string name="rd_duck_ignore_help">IGNORE · 仅作用于符合边界的普通媒体焦点。</string>
+    <string name="rd_duck_callback">交给应用回调</string>
+    <string name="rd_duck_callback_help">APP_CALLBACK · 保留 speech 安全边界；应用可能暂停，不保证仅调节某个来源的音量。</string>
+    <string name="rd_sources_action">选择触发来源</string>
+    <string name="rd_sources">触发来源限制</string>
+    <string name="rd_sources_help">仅限制此应用受到打断时的来源，不影响下方礼让设置。</string>
+    <string name="rd_outgoing">主动请求焦点时</string>
+    <string name="rd_outgoing_help">与上方触发来源限制独立</string>
+    <string name="rd_polite">来源免打扰</string>
+    <string name="rd_polite_help">该应用请求焦点时礼让其他媒体；不受触发来源列表限制。</string>
+    <string name="rd_hide_details">收起身份与安全边界</string>
+    <string name="rd_show_details">查看身份与安全边界</string>
+    <string name="rd_safety">边界优先</string>
+    <string name="rd_safety_help">电话、闹钟、导航、voice / speech、强制 duck 不拦截。通知指 AudioAttributes.USAGE_NOTIFICATION，不按通知类别；并非所有通知都会请求焦点。同 UID 排除。配置只影响后续焦点事件，不恢复已暂停或淡出的声音，不修改媒体流总音量。</string>
+    <string name="rd_type">应用类型</string>
+    <string name="rd_system">系统应用</string>
+    <string name="rd_user">用户应用</string>
+    <string name="rd_shared">共享此 UID 的包</string>
+    <string name="sp_title">触发来源</string>
+    <string name="sp_scope">只限制受到打断时的来源</string>
+    <string name="sp_scope_help">空名单 = 所有合格普通媒体与通知 usage 来源，不代表没有来源。安全路径和同 UID 仍排除；主动请求时的礼让不使用这份名单。同名应用按包名选择，不会自动替换已保存来源。每次选择立即保存，保存结果以状态提示为准。</string>
+    <string name="sp_all">未限制：所有合格来源</string>
+    <string name="sp_clear">清空限制，使用所有合格来源</string>
+    <string name="sp_target_blocked">目标不是普通应用 UID，不能编辑来源。</string>
+    <string name="sp_search">搜索来源名称、包名或 UID</string>
+    <string name="sp_filter_help">仅当前用户普通应用 UID；同 UID 不可新增，最多 32 个。满额后可先取消。</string>
+    <string name="sp_empty">没有匹配来源</string>
+    <string name="sp_empty_help">修改搜索或显示系统应用。只列出当前用户可见的普通应用 UID；扫描异常可重试。</string>
+    <string name="sp_candidates">选择来源 · 即时保存</string>
+    <string name="sp_same_uid">与目标同 UID：不可新增；已保存项可取消。</string>
+    <string name="sp_limit">已达到 32 个上限，请先取消其他来源。</string>
+    <string name="sp_unavailable">已保存但暂不可用</string>
+    <string name="sp_unavailable_help">未在当前扫描中找到合格应用；不会自动替换，可取消选择。</string>
+    <string name="sp_uid">UID %1$s</string>
+    <string name="sp_clear_title">扩大到所有合格来源？</string>
+    <string name="sp_clear_help">清空限制或取消最后一个来源后，空名单将允许所有合格普通媒体与通知 usage 来源触发保护策略，范围将扩大。安全边界不变。取消将保留现有选择。</string>
+    <string name="sp_clear_confirm">使用所有合格来源</string>
+    <string name="sp_cancel">取消，保留选择</string>
+    <plurals name="al_visible">
+        <item quantity="other">筛选后 %1$d 个应用</item>
+    </plurals>
+    <plurals name="al_group_count">
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
+    <plurals name="sp_selected">
+        <item quantity="other">已选 %1$d / 32 个来源</item>
+    </plurals>
+</resources>
