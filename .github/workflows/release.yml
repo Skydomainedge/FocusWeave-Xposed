@@ -281,7 +281,7 @@ jobs:
                       text=True,
                       stderr=subprocess.STDOUT,
                   )
-                  match = re.search(r'Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})', out)
+                  match = re.search(r'(?:Signer #1|V\d+(?:\.\d+)? Signer:)\s+certificate SHA-256 digest:\s*([0-9a-fA-F]{64})', out)
                   assert match, f'Unable to parse signer certificate SHA-256 digest for {apk.name}'
                   digest = match.group(1).lower()
                   cert_digests[apk.name] = digest
