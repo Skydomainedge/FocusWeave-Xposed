@@ -1,0 +1,390 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.1.0). Required when publish=true; optional label for dry-run.'
+        required: false
+        default: ''
+        type: string
+      publish:
+        description: 'Publish GitHub Release (requires all 4 signing Secrets and matching versionName)'
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: 'Create GitHub Release as draft (only used when publish=true)'
+        required: false
+        default: false
+        type: boolean
+      prerelease:
+        description: 'Mark GitHub Release as prerelease (auto-enabled for tags containing "-")'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, Verify & Release
+    if: github.repository == 'Skydomainedge/FocusWeave'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Resolve release parameters & validate signing requirements
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          HAS_KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+          HAS_SP: ${{ secrets.SIGNING_STORE_PASSWORD != '' }}
+          HAS_KA: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+          HAS_KP: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
+          HAS_FP: ${{ secrets.SIGNING_CERT_SHA256 != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess, sys
+
+          gradle = pathlib.Path('app/build.gradle').read_text(encoding='utf-8')
+          vm = re.search(r"versionName\s*=\s*['\"]([^'\"]+)['\"]", gradle)
+          vc = re.search(r"versionCode\s*=\s*(\d+)", gradle)
+          assert vm and vc, 'Unable to parse versionName/versionCode from app/build.gradle'
+          version_name = vm.group(1)
+          version_code = int(vc.group(1))
+
+          event = os.environ['EVENT_NAME']
+          publish = (event == 'push') or (os.environ['INPUT_PUBLISH'].lower() == 'true')
+          draft = os.environ['INPUT_DRAFT'].lower() == 'true'
+          short_sha = os.environ['GITHUB_SHA'][:8]
+
+          if event == 'push':
+              tag = os.environ['REF_NAME']
+          else:
+              tag = os.environ['INPUT_TAG'].strip()
+              if publish and not tag:
+                  sys.exit('ERROR: inputs.tag is required when publish=true.')
+              if not tag:
+                  tag = f'v{version_name}-dryrun-{short_sha}'
+
+          tag_pattern = r'^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$'
+          if not re.fullmatch(tag_pattern, tag):
+              sys.exit(f'ERROR: Invalid tag format: {tag!r}')
+
+          prerelease = (os.environ['INPUT_PRERELEASE'].lower() == 'true') or ('-' in tag)
+
+          has_ks = os.environ['HAS_KS'].lower() == 'true'
+          has_sp = os.environ['HAS_SP'].lower() == 'true'
+          has_ka = os.environ['HAS_KA'].lower() == 'true'
+          has_kp = os.environ['HAS_KP'].lower() == 'true'
+          has_fp = os.environ['HAS_FP'].lower() == 'true'
+          signing_flags = [has_ks, has_sp, has_ka, has_kp]
+          any_signing = any(signing_flags)
+          all_signing = all(signing_flags)
+
+          if any_signing and not all_signing:
+              sys.exit('ERROR: Incomplete signing Secrets. Provide all 4 of SIGNING_KEYSTORE_BASE64, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD.')
+          if publish and not all_signing:
+              sys.exit('ERROR: Signing Secrets are mandatory for publishing a release.')
+          if publish and tag.lstrip('v') != version_name:
+              sys.exit(f'ERROR: Tag {tag} does not match app/build.gradle versionName {version_name!r}.')
+
+          if publish:
+              releases_raw = subprocess.check_output(
+                  ['gh', 'api', '--paginate', '--slurp', 'repos/Skydomainedge/FocusWeave/releases'],
+                  text=True,
+              )
+              pages = json.loads(releases_raw)
+              if any(r['tag_name'] == tag for page in pages for r in page):
+                  sys.exit(f'ERROR: GitHub Release {tag} already exists; refusing to overwrite.')
+
+          out = pathlib.Path(os.environ['GITHUB_OUTPUT'])
+          with out.open('a', encoding='utf-8') as f:
+              f.write(f'tag={tag}\n')
+              f.write(f'version_name={version_name}\n')
+              f.write(f'version_code={version_code}\n')
+              f.write(f'publish={"true" if publish else "false"}\n')
+              f.write(f'draft={"true" if draft else "false"}\n')
+              f.write(f'prerelease={"true" if prerelease else "false"}\n')
+              f.write(f'signed={"true" if all_signing else "false"}\n')
+              f.write(f'has_cert_fingerprint={"true" if has_fp else "false"}\n')
+          print(f'Release plan: tag={tag}, publish={publish}, signed={all_signing}, cert_lock={has_fp}, prerelease={prerelease}')
+          PY
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Android 37.0 SDK & Build Tools 37.0.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.0" "build-tools;37.0.0"
+          test -f "$SDK_ROOT/platforms/android-37.0/android.jar"
+          test -x "$SDK_ROOT/build-tools/37.0.0/zipalign"
+          test -x "$SDK_ROOT/build-tools/37.0.0/apksigner"
+
+      - name: Gate 1 · Static contracts & documentation links
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -E tests/verify-aosp.py
+          python3 -E tests/verify-ui.py
+          python3 -E tools/verify_docs.py
+
+      - name: Gate 2 · Pure JDK unit tests & fuzzing
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tests/run-tests.sh
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Gate 3 · Gradle Lint check
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace :app:lintDebug
+
+      - name: Build release APKs
+        env:
+          SIGNED: ${{ steps.meta.outputs.signed }}
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KS_FILE="$RUNNER_TEMP/release-signing.keystore"
+          cleanup() {
+            if [ -f "$KS_FILE" ]; then
+              shred -u "$KS_FILE" 2>/dev/null || rm -f "$KS_FILE"
+            fi
+          }
+          trap cleanup EXIT
+          if [ "$SIGNED" = "true" ]; then
+            python3 - "$KS_FILE" <<'PY'
+          import base64, os, pathlib, sys
+          raw = ''.join(os.environ['SIGNING_KEYSTORE_BASE64'].split())
+          data = base64.b64decode(raw, validate=True)
+          assert len(data) > 0, 'Decoded keystore is empty'
+          target = pathlib.Path(sys.argv[1])
+          target.write_bytes(data)
+          os.chmod(target, 0o600)
+          PY
+            export SIGNING_KEYSTORE_PATH="$KS_FILE"
+          else
+            unset SIGNING_KEYSTORE_PATH SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD || true
+          fi
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
+
+      - name: Wipe temporary signing keystore
+        if: always()
+        shell: bash
+        run: |
+          KS_FILE="$RUNNER_TEMP/release-signing.keystore"
+          if [ -f "$KS_FILE" ]; then
+            shred -u "$KS_FILE" 2>/dev/null || rm -f "$KS_FILE"
+          fi
+
+      - name: Verify APKs, signature & generate SHA256SUMS / build-receipt.json
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          SIGNED: ${{ steps.meta.outputs.signed }}
+          EXPECTED_CERT_SHA256: ${{ secrets.SIGNING_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIST="$RUNNER_TEMP/release-dist"
+          rm -rf "$DIST"
+          mkdir -p "$DIST"
+          REL_DIR="app/build/outputs/apk/release"
+          if [ "$SIGNED" = "true" ]; then
+            SRC_ARM64="$REL_DIR/app-arm64-v8a-release.apk"
+            SRC_ARMV7="$REL_DIR/app-armeabi-v7a-release.apk"
+          else
+            SRC_ARM64="$REL_DIR/app-arm64-v8a-release-unsigned.apk"
+            SRC_ARMV7="$REL_DIR/app-armeabi-v7a-release-unsigned.apk"
+          fi
+          DST_ARM64="$DIST/FocusWeave-${TAG}-arm64-v8a.apk"
+          DST_ARMV7="$DIST/FocusWeave-${TAG}-armeabi-v7a.apk"
+          cp "$SRC_ARM64" "$DST_ARM64"
+          cp "$SRC_ARMV7" "$DST_ARMV7"
+
+          # 1. Static DEX/metadata verification (Python assertions enabled).
+          python3 tools/verify_apk.py "$DST_ARM64" "$DST_ARMV7" > "$RUNNER_TEMP/verify-apk.json"
+          cat "$RUNNER_TEMP/verify-apk.json"
+
+          # 2. 16 KB alignment check.
+          ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
+          for apk in "$DST_ARM64" "$DST_ARMV7"; do
+            echo "== zipalign 16 KB check: $apk =="
+            "$ZIPALIGN" -c -P 16 -v 4 "$apk"
+          done
+
+          # 3. Signature verification & optional certificate SHA-256 lock.
+          APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          python3 - "$DST_ARM64" "$DST_ARMV7" "$APKSIGNER" "$RUNNER_TEMP/verify-apk.json" "$DIST/build-receipt.json" <<'PY'
+          import datetime, hashlib, json, os, pathlib, re, subprocess, sys
+
+          apks = [pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])]
+          apksigner = sys.argv[3]
+          verify_rows = json.loads(pathlib.Path(sys.argv[4]).read_text(encoding='utf-8'))
+          receipt_path = pathlib.Path(sys.argv[5])
+          signed = os.environ['SIGNED'] == 'true'
+          expected_fp = re.sub(r'[:\s]', '', os.environ.get('EXPECTED_CERT_SHA256', '')).lower()
+          if expected_fp:
+              assert re.fullmatch(r'[0-9a-f]{64}', expected_fp), 'SIGNING_CERT_SHA256 must be a 64-character hex SHA-256 digest'
+
+          cert_digests = {}
+          if signed:
+              for apk in apks:
+                  out = subprocess.check_output(
+                      [apksigner, 'verify', '--verbose', '--print-certs', str(apk)],
+                      text=True,
+                      stderr=subprocess.STDOUT,
+                  )
+                  match = re.search(r'Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})', out)
+                  assert match, f'Unable to parse signer certificate SHA-256 digest for {apk.name}'
+                  digest = match.group(1).lower()
+                  cert_digests[apk.name] = digest
+                  if expected_fp:
+                      assert digest == expected_fp, f'Certificate SHA-256 mismatch on {apk.name}: expected lock did not match'
+                  print(f'PASS apksigner verify: {apk.name} (cert sha256={digest})')
+              assert len(set(cert_digests.values())) == 1, 'ABI APKs were signed with different certificates'
+
+          receipt = {
+              'schema': 2,
+              'tag': os.environ['TAG'],
+              'version_name': os.environ['VERSION_NAME'],
+              'version_code': int(os.environ['VERSION_CODE']),
+              'source_commit': os.environ['GITHUB_SHA'],
+              'built_at_utc': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+              'workflow_run_id': os.environ['GITHUB_RUN_ID'],
+              'workflow_run_url': f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+              'toolchain': {
+                  'runner': 'ubuntu-latest',
+                  'jdk': '21',
+                  'gradle': '9.5.0',
+                  'agp': '9.3.1',
+                  'compile_sdk': '37.0',
+                  'build_tools': '37.0.0',
+              },
+              'signing': {
+                  'signed': signed,
+                  'apksigner_verified': signed,
+                  'certificate_sha256': next(iter(cert_digests.values())) if cert_digests else None,
+                  'certificate_lock_enforced': bool(signed and expected_fp),
+              },
+              'zipalign_16kb': 'pass',
+              'verify_apk': verify_rows,
+          }
+          receipt_path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
+
+          (
+            cd "$DIST"
+            sha256sum "FocusWeave-${TAG}-arm64-v8a.apk" "FocusWeave-${TAG}-armeabi-v7a.apk" build-receipt.json > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Upload release distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: focusweave-release-${{ steps.meta.outputs.tag }}
+          path: ${{ runner.temp }}/release-dist/*
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Create draft release, upload verified assets & publish
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Skydomainedge/FocusWeave
+          TAG: ${{ steps.meta.outputs.tag }}
+          DRAFT: ${{ steps.meta.outputs.draft }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          DIST="$RUNNER_TEMP/release-dist"
+          NOTES="$RUNNER_TEMP/RELEASE_NOTES.md"
+          if [ -f "docs/releases/${TAG}.md" ]; then
+            cp "docs/releases/${TAG}.md" "$NOTES"
+          else
+            cat > "$NOTES" <<EOF
+          # FocusWeave ${TAG}
+
+          Built and signed via GitHub Actions from commit \`${GITHUB_SHA}\`.
+          See [CHANGELOG.md](https://github.com/Skydomainedge/FocusWeave/blob/${TAG}/CHANGELOG.md) for detailed changes.
+          EOF
+          fi
+
+          # Ensure the remote tag exists and points to the exact built commit.
+          python3 - "$TAG" "$GITHUB_SHA" <<'PY'
+          import json, subprocess, sys
+          tag, sha = sys.argv[1], sys.argv[2]
+          ref = json.loads(subprocess.check_output(
+              ['gh', 'api', f'repos/Skydomainedge/FocusWeave/git/ref/tags/{tag}'], text=True
+          ))['object']
+          if ref['type'] == 'tag':
+              ref = json.loads(subprocess.check_output(
+                  ['gh', 'api', f'repos/Skydomainedge/FocusWeave/git/tags/{ref["sha"]}'], text=True
+              ))['object']
+          assert ref['type'] == 'commit' and ref['sha'] == sha, f'Tag {tag} points to {ref["sha"]}, expected {sha}'
+          print(f'Verified tag {tag} -> {sha}')
+          PY
+
+          (cd "$DIST" && sha256sum -c SHA256SUMS)
+
+          gh release create "$TAG" --verify-tag --draft \
+            --title "FocusWeave $TAG" --notes-file "$NOTES"
+          gh release upload "$TAG" \
+            "$DIST/FocusWeave-${TAG}-arm64-v8a.apk" \
+            "$DIST/FocusWeave-${TAG}-armeabi-v7a.apk" \
+            "$DIST/SHA256SUMS" \
+            "$DIST/build-receipt.json"
+
+          if [ "$DRAFT" != "true" ]; then
+            if [ "$PRERELEASE" = "true" ]; then
+              gh release edit "$TAG" --draft=false --prerelease=true
+            else
+              gh release edit "$TAG" --draft=false --prerelease=false --latest
+            fi
+          fi

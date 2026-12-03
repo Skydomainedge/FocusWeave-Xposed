@@ -3,10 +3,24 @@ plugins {
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+def signingKeystorePath = System.getenv('SIGNING_KEYSTORE_PATH')?.trim()
+def signingStorePassword = System.getenv('SIGNING_STORE_PASSWORD')
+def signingKeyAlias = System.getenv('SIGNING_KEY_ALIAS')?.trim()
+def signingKeyPassword = System.getenv('SIGNING_KEY_PASSWORD')
+def anySigningEnv = [signingKeystorePath, signingStorePassword, signingKeyAlias, signingKeyPassword].any { it != null && !it.isEmpty() }
+def hasReleaseSigning = [signingKeystorePath, signingStorePassword, signingKeyAlias, signingKeyPassword].every { it != null && !it.isEmpty() }
+if (anySigningEnv && !hasReleaseSigning) {
+    throw new GradleException('Incomplete release signing configuration: set all of SIGNING_KEYSTORE_PATH, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, and SIGNING_KEY_PASSWORD, or unset all for an unsigned release build.')
+}
+if (hasReleaseSigning && !file(signingKeystorePath).isFile()) {
+    throw new GradleException("Release signing keystore file does not exist: ${signingKeystorePath}")
+}
+
 android {
     namespace = 'io.github.focusweave'
     compileSdk = 37
-    buildToolsVersion = '36.0.0'
+    buildToolsVersion = '37.0.0'
     defaultConfig {
         applicationId = 'io.github.focusweave'
         minSdk = 32
@@ -23,11 +37,24 @@ android {
             universalApk false
         }
     }
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile file(signingKeystorePath)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {

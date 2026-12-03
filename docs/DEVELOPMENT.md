@@ -1,6 +1,6 @@
 # FocusWeave 开发、构建与发布手册
 
-> 本文档面向开发者与项目维护者，说明工具链版本、本地构建、离线测试套件、APK 静态验包、跨平台注意事项以及安全发版流水线。
+> 本文档面向开发者与项目维护者，说明工具链版本、本地构建、四层自动化测试、APK 静态验包以及 GitHub Actions CI/CD 云端签名发布流水线。
 
 ---
 
@@ -14,109 +14,127 @@
 | Gradle Wrapper | `9.5.0` | `gradle.properties` 配置 `-Xmx2048m`、`workers.max=2` |
 | Android Gradle Plugin | `9.3.1` | `android.builtInKotlin=false`、`android.newDsl=false` |
 | Kotlin / Compose Compiler | `2.4.21` | `kotlin-stdlib`、`kotlin-android`、`plugin.compose` 对齐版本 |
-| Android SDK / Build Tools | `compileSdk 37` / `36.0.0` | `minSdk 32`、`targetSdk 37`；构建工具使用 `36.0.0` |
+| Android SDK / Build Tools | `compileSdk 37` (`android-37.0`) / `37.0.0` | `minSdk 32`、`targetSdk 37`；`sdkmanager` 包名为 `platforms;android-37.0` 与 `build-tools;37.0.0` |
 | Compose UI / Foundation | `1.12.0` | 配套 `activity-compose 1.10.1`、`core-ktx 1.16.0` |
 | Compose Material 3 | `1.5.0` | 使用公共 `MaterialExpressiveTheme` 与 `motionScheme` |
 | `io.github.libxposed` | `102.0.0` | `api` 为 `compileOnly`，`service` 与 `interface` 锁定于 `vendor/maven/` |
 
-- **Vendored libxposed 工件**：`vendor/maven/` 内保存了 `api`、`service`、`interface` `102.0.0` 的 AAR 与 POM 元数据，校验和记录在 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。其余 AndroidX / Kotlin 依赖在首次本地构建时从 `google()` 与 `mavenCentral()` 解析。
-- **官方历史构建环境说明**：`v2.0.0` 发布包在 Android ARM64 宿主上的 **Eta Debian chroot** 环境中完成编译（部分官方 x86_64 Android 工具经 QEMU 包装运行，仅属构建宿主环境，不是 APK 运行依赖；不宣称双构建字节级可复现）。
+- **Vendored libxposed 工件**：`vendor/maven/` 内保存了 `api`、`service`、`interface` `102.0.0` 的 AAR 与 POM 元数据，校验和记录在 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。其余 AndroidX / Kotlin 依赖从 `google()` 与 `mavenCentral()` 解析。
+- **跨平台行尾规范**：仓库根目录已配置 [`.gitattributes`](../.gitattributes) 锁定全仓文本文件为 LF（仅 `*.bat` 使用 CRLF），Windows / Linux / macOS 克隆后行为一致。
 
 ---
 
 ## 2. 本地构建与产物说明
 
-确保本地已配置 JDK 21、Android SDK 37 与 Build Tools `36.0.0`（可通过 `ANDROID_HOME` 或 `local.properties` 指定 `sdk.dir`）：
+确保本地已配置 JDK 21、Android SDK `platforms;android-37.0` 与 `build-tools;37.0.0`（可通过 `ANDROID_HOME`、`ANDROID_SDK_ROOT` 或 `local.properties` 指定）：
 
 ```sh
 # 1. 构建未签名独立 Release ABI APK + Debug Lint 检查
 ./gradlew :app:assembleRelease :app:lintDebug
 
-# 2. 若需本地调试包
+# 2. 构建 Debug 包
 ./gradlew :app:assembleDebug
 ```
 
 Windows PowerShell 下将 `./gradlew` 替换为 `.\gradlew.bat`。
 
+### 条件发布签名（环境变量驱动）
+
+[`app/build.gradle`](../app/build.gradle) 通过环境变量条件挂载 `signingConfigs.release`：
+- **未设置环境变量时**：自动回退为未签名 Release 构建（外部贡献者零门槛构建验证）。
+- **同时提供全部 4 个环境变量时**：自动签名输出 `app-arm64-v8a-release.apk` 与 `app-armeabi-v7a-release.apk`：
+  - `SIGNING_KEYSTORE_PATH`
+  - `SIGNING_STORE_PASSWORD`
+  - `SIGNING_KEY_ALIAS`
+  - `SIGNING_KEY_PASSWORD`
+- 若仅配置了其中部分环境变量或密钥文件不存在，Gradle 将直接失败阻断，防止静默产出未签名包。
+- 仓库不包含任何签名密钥或 Keystore 文件（`*.jks` / `*.keystore` / `.signing/` / `*.pem` / `*.key` 均已列入 [`.gitignore`](../.gitignore)）。
+
 ### ABI 拆分产物说明
 
 `app/build.gradle` 启用了 `splits.abi`（`include 'arm64-v8a', 'armeabi-v7a'`，`universalApk false`）：
-- `:app:assembleRelease` 会在 `app/build/outputs/apk/release/` 下输出两个独立的未签名 APK（分别仅打包对应架构的 UI 原生依赖 `libandroidx.graphics.path.so`）。
-- 这是**构建期按架构生成的独立安装包**，用户只需任选其一安装，并非安装时需组合安装的 Split APK。
-- 仓库不包含任何签名密钥或 Keystore 文件（`.jks` / `.keystore` / `.signing/` 均已列入 `.gitignore`）。
+- `:app:assembleRelease` 会在 `app/build/outputs/apk/release/` 下输出两个独立安装包（分别仅打包对应架构的 UI 原生依赖 `libandroidx.graphics.path.so`）。
+- 用户只需按设备架构任选其一安装，并非安装时需组合安装的 Split APK。
 
 ---
 
-## 3. 自动化测试与静态验证套件
+## 3. 四层自动化测试与静态验证套件
 
-仓库测试与验收分为 4 个独立层级，**每一层级只证明其自身边界，不互相替代**：
+仓库测试与验收分为 4 个独立层级，**每一层级只证明其自身边界，不互相替代**，且已全部接入 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)：
 
-### 3.1 纯 JDK 后端、编解码、模拟 Hook 与 UI 逻辑测试
+### 3.1 静态契约、AOSP 断言与文档链接检查
 
 ```sh
-# Linux / macOS / Git Bash：通过 ANDROID_JAR 指定本地 Android 37 android.jar
-ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar" sh tests/run-tests.sh
+python3 -E tests/verify-aosp.py
+python3 -E tests/verify-ui.py
+python3 -E tools/verify_docs.py
 ```
 
-`tests/run-tests.sh` 在不依赖 Gradle 和真机的情况下依次执行：
-1. **生产源码编译检查**：用 `javac -proc:none --release 17 -Xlint:all,-classfile` 对 `policy/*.java` 与 `hook/*.java` 针对 `libxposed api 102` + `android.jar` 全量编译；
+- [`tests/verify-aosp.py`](../tests/verify-aosp.py)：对 `tests/aosp/` 中的 API 32–36 官方源码快照执行离线结构断言。
+- [`tests/verify-ui.py`](../tests/verify-ui.py)：校验 Modern Xposed API 102 元数据（`scope.list=system`、`ExceptionMode.PASSTHROUGH`、无 `requestAudioFocus` Hook、无探针残留、单权限 `QUERY_ALL_PACKAGES`）、路由与状态所有权、退场隔离、动效与圆角、自适应图标以及中英双语资源键与占位符 100% 对齐。
+- [`tools/verify_docs.py`](../tools/verify_docs.py)：校验活跃 Markdown 文档中的相对链接有效性。
+
+### 3.2 纯 JDK 后端、编解码、模拟 Hook 与 UI 逻辑测试
+
+```sh
+# Linux / macOS / Git Bash（自动探测 ANDROID_HOME / ANDROID_SDK_ROOT 下的 platforms/android-37.0/android.jar）
+sh tests/run-tests.sh
+```
+
+如需手动指定路径，可通过 `ANDROID_JAR=/path/to/android-37.0/android.jar sh tests/run-tests.sh` 覆盖。`tests/run-tests.sh` 依次执行：
+1. **生产源码编译检查**：`javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile` 针对 `libxposed api 102` + `android-37.0` 编译全部 `policy/*.java` 与 `hook/*.java`；
 2. **`PolicyTest`**：纯 JDK（无 `android.jar`、无 `org.json`）验证安全门、gain 1–4、polite、sources、不可变快照与 `JsonSyntax`；
 3. **`CodecTest`**：使用锁定 SHA-256 的 `tests/lib/android-json-0.0.20131108.vaadin1.jar` 验证 Schema 1 严格解码与 2000 组畸形 JSON 模糊测试；
-4. **`HookFlowTest` & `DiagnosticsTest`**：使用 `tests/fixtures/` 模拟 `FocusRequester` / `MediaFocusControl` 与测试替身 `PolicyRuntime`，验证双 Hook 链、安装回滚、写/读失败永久 disarm、异常单次传播及 60 秒限频日志；
+4. **`HookFlowTest` & `DiagnosticsTest`**：验证双 Hook 链、安装回滚、字段读写失败永久 disarm、异常单次传播及 60 秒限频日志；
 5. **`SourceSelectionTest` & `RouteMotionTest`**：纯 Java 验证来源增删防误空及路由拓扑与 RTL 方向符号；
-6. **`tests/verify-aosp.py`**：对 `tests/aosp/` 中的 API 32–36 官方源码快照执行离线结构断言。
+6. **`tests/verify-aosp.py`**：复核离线 AOSP 结构契约。
 
-### 3.2 离线 AOSP 源码断言（跨平台可直接运行）
-
-```sh
-python3 tests/verify-aosp.py
-```
-
-### 3.3 UI 源码与双语资源契约检查
+### 3.3 Gradle 构建与 Lint 检查
 
 ```sh
-python3 -E tests/verify-ui.py
+./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug
 ```
 
-校验路由/状态所有权、无探针与权限冻结、圆角/动效/退场隔离接线、自适应图标结构、中英双语资源键与占位符完全对齐，以及 `tests/ui-frozen-contract.json` 中的基准文件哈希。
+### 3.4 最终 APK / DEX 静态验包与 16 KB 对齐校验
 
-> [!WARNING]
-> **Windows 开发者注意事项**：
-> 1. 当前仓库尚未配置 `.gitattributes` 锁定 LF 行尾；在 Windows 上若开启了 `core.autocrlf=true`，克隆后 `tests/ui-frozen-contract.json` 的逐字节 SHA-256 校验会因 CRLF 转换而失败。建议在克隆或本地校验时使用 `git clone -c core.autocrlf=false ...`，或在 WSL / Linux 环境下运行 `tests/run-tests.sh` 与 `tests/verify-ui.py`。
-> 2. 在中文 Windows 控制台运行 Python 脚本时，建议设置 `PYTHONUTF8=1`（`python -X utf8 tests/verify-ui.py`），避免默认 GBK 编码读取中文 XML/源码出错。
-> 3. `tests/run-tests.sh` 为 POSIX Shell 脚本且类路径分隔符使用 `:`，在 Windows 上建议通过 WSL 运行。
-
-### 3.4 最终 APK / DEX 静态验包
-
-对签名或未签名 APK 执行静态字节码与元数据核验（**须保持 Python 断言开启，勿传 `-O`**）：
+对签名或未签名 APK 执行静态字节码、元数据与 16 KB 页对齐核验（**须保持 Python 断言开启，勿传 `-O`**）：
 
 ```sh
-python3 tools/verify_apk.py path/to/FocusWeave-v2.0.0-arm64-v8a.apk path/to/FocusWeave-v2.0.0-armeabi-v7a.apk
+python3 tools/verify_apk.py path/to/FocusWeave-arm64-v8a.apk path/to/FocusWeave-armeabi-v7a.apk
+"$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 path/to/FocusWeave-arm64-v8a.apk
+"$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 path/to/FocusWeave-armeabi-v7a.apk
 ```
 
-校验内容包括：ZIP 成员无重复且无路径穿越、ZIP CRC 完整、`META-INF/xposed/{java_init.list,scope.list,module.prop}` 严格匹配、`assets/xposed_init` 不存在、解析全部 `classes*.dex` 确认 `FocusModule` 继承 `XposedModule` 且具公开无参构造、无 `libxposed/api` 或 `de/robv/android/xposed` 类被误打包、无历史临时探针类或字符串残留、原生库仅允许 `libandroidx.graphics.path.so`。
+[`tools/verify_apk.py`](../tools/verify_apk.py) 校验：ZIP 成员无重复且无路径穿越、ZIP CRC 完整、`META-INF/xposed/{java_init.list,scope.list,module.prop}` 严格匹配、`assets/xposed_init` 不存在、解析全部 `classes*.dex` 确认 `FocusModule` 继承 `XposedModule` 且具公开无参构造、无 `libxposed/api` 或 `de/robv/android/xposed` 类被误打包、无历史临时探针类或字符串残留、原生库仅允许 `libandroidx.graphics.path.so`。
 
 ---
 
-## 4. 安全发版流程（本地签名 + Draft-First Workflow）
+## 4. GitHub Actions CI/CD 与云端签名发布流水线
 
-为了确保**签名私钥永不进入 Git 仓库或 GitHub Actions**，仓库在 [`.github/workflows/publish-release.yml`](../.github/workflows/publish-release.yml) 实现了严格的本地签名 + 哈希校验发布机制：
+仓库已全面迁移至 **GitHub Actions** 双工作流，彻底告别本地 chroot 手工构建与临时二进制传输分支：
 
-1. **源码打标**：在已通过全量测试、Lint 与审核的源码提交上创建正式版本 Tag（如 `v2.0.0`），正式 Tag 始终指向源码提交，而非包含二进制 APK 的传输提交。
-2. **本地签名与验包**：在离线/本地环境用项目发布证书签名两个独立 ABI APK（保持 16 KB zip 对齐与签名连续性），运行 `tools/verify_apk.py` 确认全部静态检查通过，并生成：
-   - `release-bundle/FocusWeave-<tag>-arm64-v8a.apk`
-   - `release-bundle/FocusWeave-<tag>-armeabi-v7a.apk`
-   - `release-bundle/RELEASE_NOTES.md`
-   - `release-bundle/SHA256SUMS`
-   - `release-bundle/build-receipt.json`
-   - `release-bundle/publication.json`（含 `tag`、`source_commit` 40 位哈希与上述 5 个文件的精确 `sha256` 映射）
-3. **临时传输分支触发发布**：将 `release-bundle/` 推送至临时分支 `release-bundles/<tag>`。GitHub Actions 会自动执行：
-   - 严格校验 `release-bundle/` 文件集合精确匹配且无符号链接；
-   - 校验全部文件 `sha256` 与 `publication.json` 及 `SHA256SUMS` 完全一致；
-   - 调用 GitHub API 核验正式 Tag 所指向的 Commit 精确等于 `source_commit`；
-   - 拒绝覆盖同名已存在的 Release；
-   - 先创建 `--draft` Release → 上传 2 个 APK + `SHA256SUMS` + `build-receipt.json` → 转为正式公开 Release。
-4. **收尾清理**：确认公开 Release 资产散列一致后，删除临时的 `release-bundles/<tag>` 传输分支。
+- **持续集成 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)**：在每次向 `master` 推送、提 PR 或手动触发时，自动安装 `platforms;android-37.0` 与 `build-tools;37.0.0`，串联执行全部四层验证并上传测试 APK 与 Lint 报告制品。
+- **云端签名发布 [`.github/workflows/release.yml`](../.github/workflows/release.yml)**：支持推送版本 Tag（`v*.*.*`）自动发布或 `workflow_dispatch` 手动演练/发布。
+
+### 4.1 仓库 Secrets 配置规范
+
+在 GitHub 仓库 **Settings → Secrets and variables → Actions** 中配置以下 Secrets（签名私钥严禁写入仓库或打印至日志）：
+
+| Secret 名称 | 必需性 | 说明 |
+| --- | --- | --- |
+| `SIGNING_KEYSTORE_BASE64` | 正式发布必需 | Base64 编码的发布 Keystore（`.jks` / `.p12`），仅在构建步骤临时解码至 `$RUNNER_TEMP`（权限 `0600`），构建结束后立即通过 `shred -u`（及 `if: always()` 步骤）擦除 |
+| `SIGNING_STORE_PASSWORD` | 正式发布必需 | Keystore 密码 |
+| `SIGNING_KEY_ALIAS` | 正式发布必需 | 签名密钥别名 |
+| `SIGNING_KEY_PASSWORD` | 正式发布必需 | 签名密钥密码 |
+| `SIGNING_CERT_SHA256` | 可选（强烈推荐） | 64 位十六进制发布证书 SHA-256 指纹（可含冒号或空格）；配置后发布流水线会强制核对 `apksigner verify --print-certs` 输出，防止误配证书破坏覆盖安装连续性 |
+
+### 4.2 发布与演练流程
+
+1. **无密钥手动演练（Dry-Run）**：在 Actions 页面手动触发 `Release` 工作流并保持 `publish=false`；即使尚未配置签名 Secrets，也会执行全量门禁、未签名编译、`verify_apk.py` 与 16 KB 对齐校验并上传演练制品，不会创建 GitHub Release。
+2. **正式版本发版**：
+   - 更新 [`app/build.gradle`](../app/build.gradle) 的 `versionCode` / `versionName`、[`CHANGELOG.md`](../CHANGELOG.md) 以及可选的 `docs/releases/v<version>.md`；
+   - 推送与 `versionName` 严格匹配的源码 Tag（如 `git tag -s v2.1.0 && git push origin v2.1.0`）；
+   - `release.yml` 自动完成：校验 Tag 格式与 `versionName` 一致且不覆盖已有 Release → 全量门禁（静态契约 + 纯 JDK 单测 + Lint）→ 临时解码 Keystore 并签名编译双 ABI Release APK → 立即擦除临时密钥 → `verify_apk.py` + `zipalign -c -P 16 -v 4` + `apksigner verify --verbose --print-certs`（与可选指纹锁定）→ 生成 `build-receipt.json` 与 `SHA256SUMS` → Draft-First 创建 Release 并上传全部校验资产后转正发布。
 
 ---
 

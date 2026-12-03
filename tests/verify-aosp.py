@@ -4,8 +4,8 @@ from pathlib import Path
 import re
 root = Path(__file__).resolve().parent
 for api in range(32, 37):
-    fr = (root / 'aosp' / f'api{api}-FocusRequester.java.txt').read_text()
-    mfc = (root / 'aosp' / f'api{api}-MediaFocusControl.java.txt').read_text()
+    fr = (root / 'aosp' / f'api{api}-FocusRequester.java.txt').read_text(encoding='utf-8')
+    mfc = (root / 'aosp' / f'api{api}-MediaFocusControl.java.txt').read_text(encoding='utf-8')
     patterns = [
         r'boolean handleFocusLossFromGain\(int focusGain, final FocusRequester frWinner, boolean forceDuck\)',
         r'private boolean frameworkHandleFocusLoss\(int focusLoss, @NonNull final FocusRequester frWinner,\s*boolean forceDuck\)',
@@ -35,13 +35,13 @@ for api in range(32, 37):
     assert 'removeFocusStackEntry(clientToRemove, false' in mfc
     assert 'handled = frameworkHandleFocusLoss(focusLoss, frWinner, forceDuck);' in fr
     assert 'fd.dispatchAudioFocusChange(mFocusLossReceived, mClientId);' in fr
-    attributes = (root / 'aosp' / f'api{api}-AudioAttributes-excerpts.txt').read_text()
+    attributes = (root / 'aosp' / f'api{api}-AudioAttributes-excerpts.txt').read_text(encoding='utf-8')
     assert 'public int getSystemUsage()' in attributes
     assert 'public int getAllFlags()' in attributes
     print(f'PASS AOSP API {api}: exact methods/fields/attribute getters, definitive-loss removal, callback delegation')
 for api in (35, 36):
-    service = (root / 'aosp' / f'api{api}-AudioService-excerpts.txt').read_text()
-    hardening = (root / 'aosp' / f'api{api}-HardeningEnforcer.java.txt').read_text()
+    service = (root / 'aosp' / f'api{api}-AudioService-excerpts.txt').read_text(encoding='utf-8')
+    hardening = (root / 'aosp' / f'api{api}-HardeningEnforcer.java.txt').read_text(encoding='utf-8')
     assert 'mHardeningEnforcer.blockFocusMethod' in service
     assert 'AUDIOFOCUS_REQUEST_FAILED' in service
     assert 'return mMediaFocusControl.requestAudioFocus' in service

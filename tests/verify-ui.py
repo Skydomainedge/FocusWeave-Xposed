@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Brownfield UI source/resource contracts; NOT rendering, accessibility or device certification."""
+"""Static source, Xposed metadata and bilingual resource contracts; NOT rendering, accessibility or device certification."""
 from pathlib import Path
-import hashlib
-import json
 import re
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'app/src/main/java/io/github/focusweave'
 RES = ROOT / 'app/src/main/res'
+XPOSED_META = ROOT / 'app/src/main/resources/META-INF/xposed'
 checks = 0
 
 def check(value, message):
@@ -17,8 +16,11 @@ def check(value, message):
         raise AssertionError(message)
     checks += 1
 
+def read_utf8(path):
+    return path.read_text(encoding='utf-8')
+
 def text(name):
-    return (SRC / name).read_text()
+    return read_utf8(SRC / name)
 
 main = text('ui/MainActivity.kt')
 components = text('ui/components/WeaveComponents.kt')
@@ -26,19 +28,49 @@ apps = text('ui/screens/AppScreens.kt')
 overview = text('ui/screens/OverviewScreens.kt')
 selection = text('ui/SourceSelection.java')
 repo = text('data/FocusRepository.kt')
-models = text('data/Models.kt')
+focus_module = text('hook/FocusModule.java')
+focus_access = text('hook/FocusAccess.java')
 ui_paths = sorted((SRC / 'ui').rglob('*.kt'))
-all_ui = '\n'.join(p.read_text() for p in ui_paths)
+all_ui = '\n'.join(read_utf8(p) for p in ui_paths)
+all_prod_paths = sorted(list(SRC.rglob('*.java')) + list(SRC.rglob('*.kt')))
+all_prod = '\n'.join(read_utf8(p) for p in all_prod_paths)
 
-# Package/serializer/audio implementation hashes are from the pre-UI preview4 snapshot.
-frozen = json.loads((ROOT / 'tests/ui-frozen-contract.json').read_text())
-for name, expected in frozen.items():
-    check(hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == expected,
-          'untouched business contract: ' + name)
+# Core Modern Xposed API 102 and safety-line invariants (replaces legacy byte-for-byte preview.4 hash freeze).
+check(read_utf8(XPOSED_META / 'java_init.list').strip() == 'io.github.focusweave.hook.FocusModule',
+      'xposed java_init.list entry class invariant')
+check(read_utf8(XPOSED_META / 'scope.list').strip() == 'system',
+      'xposed scope.list pinned to system')
+module_props = {}
+for line in read_utf8(XPOSED_META / 'module.prop').splitlines():
+    if line.strip() and not line.strip().startswith('#'):
+        k, v = line.split('=', 1)
+        check(k.strip() not in module_props, 'duplicate module.prop key: ' + k.strip())
+        module_props[k.strip()] = v.strip()
+check(module_props == {
+    'minApiVersion': '102',
+    'targetApiVersion': '102',
+    'staticScope': 'true',
+    'autoHotReload': 'false',
+}, 'xposed module.prop API 102 staticScope contract')
+check(not (ROOT / 'app/src/main/assets/xposed_init').exists(), 'no legacy assets/xposed_init')
+check('class FocusModule extends XposedModule' in focus_module and 'public FocusModule() {}' in focus_module,
+      'FocusModule modern entry class and public no-arg constructor')
+check(focus_module.count('ExceptionMode.PASSTHROUGH') >= 2,
+      'both system_server hooks require ExceptionMode.PASSTHROUGH')
+check('param.isSystemServer()' in focus_module and 'if (!systemServer' in focus_module,
+      'FocusModule restricts hooks to system_server')
+check(re.findall(r'\bhook\(([^)]+)\)', focus_module) == ['access.fromGain', 'access.frameworkLoss'],
+      'only handleFocusLossFromGain and frameworkHandleFocusLoss are hooked')
+check('"requestAudioFocus"' not in focus_access and '"handleFocusGain"' not in focus_access,
+      'no requestAudioFocus or handleFocusGain reflection target')
+check('de.robv.android.xposed' not in all_prod, 'no legacy Xposed API import in production sources')
 
-for forbidden in ('TemporaryProbe', 'ProbeGuard', 'probe_enabled', 'FocusWeaveProbe', 'runningTargets',
-                  'ProcessBuilder', 'Runtime.getRuntime', 'ACTION_SEND'):
+for forbidden in ('TemporaryProbe', 'ProbeGuard', 'probe_enabled', 'FocusWeaveProbe',
+                  'KEEP_COMMITTED', 'APP_CALLBACK_COMMITTED'):
+    check(forbidden not in all_prod, 'no temporary diagnostic/probe residue: ' + forbidden)
+for forbidden in ('runningTargets', 'ProcessBuilder', 'Runtime.getRuntime', 'ACTION_SEND'):
     check(forbidden not in all_ui + repo, 'no diagnostic/permission expansion: ' + forbidden)
+
 check('MaterialExpressiveTheme(colorScheme = colors)' in main, 'existing theme seam retained')
 check('@file:OptIn' not in all_ui, 'no global experimental opt-in')
 check('ExperimentalMaterial3ExpressiveApi' not in all_ui, 'no unsupported decorative APIs')
@@ -126,7 +158,6 @@ check('mutable.value.localError != null' in repo, 'original synchronization guar
 # Feature Delta: motion topology, accessibility isolation, grouped shapes and adaptive icons.
 motion = text('ui/components/WeaveMotion.kt')
 shapes = text('ui/components/GroupedRowShape.kt')
-route = text('ui/RouteMotion.java')
 check('AnimatedContent(targetState = route' in main and 'targetRoute.selected' in main,
       'animated outgoing content uses immutable route identity')
 check('targetRoute.sources' in main and 'targetRoute.page' in main and 'SaveableStateProvider(targetRoute.key)' in main,
@@ -164,20 +195,22 @@ check('fastEffectsSpec' in components and 'snap<' in components,
       'search colors use effects motion with no-animation fallback')
 check('Modifier.size(size).clip(MaterialTheme.shapes.medium)' in components,
       'application avatars clipped to theme shape')
-manifest = ET.parse(ROOT/'app/src/main/AndroidManifest.xml').getroot()
+manifest = ET.parse(ROOT / 'app/src/main/AndroidManifest.xml').getroot()
 ns = '{http://schemas.android.com/apk/res/android}'
 application = manifest.find('application')
-check(application.attrib[ns+'icon'] == '@mipmap/ic_launcher' and
-      application.attrib[ns+'roundIcon'] == '@mipmap/ic_launcher_round', 'adaptive launcher and round icon referenced')
-check({x.attrib[ns+'name'] for x in manifest.findall('uses-permission')} == {'android.permission.QUERY_ALL_PACKAGES'},
+check(application.attrib[ns + 'icon'] == '@mipmap/ic_launcher' and
+      application.attrib[ns + 'roundIcon'] == '@mipmap/ic_launcher_round', 'adaptive launcher and round icon referenced')
+check(application.attrib.get(ns + 'allowBackup') == 'false', 'backup disabled in manifest')
+check({x.attrib[ns + 'name'] for x in manifest.findall('uses-permission')} == {'android.permission.QUERY_ALL_PACKAGES'},
       'no extra source-manifest permissions')
 for folder in ('mipmap-anydpi-v26', 'mipmap-anydpi-v33'):
     for icon in ('ic_launcher', 'ic_launcher_round'):
-        doc = ET.parse(RES/folder/(icon+'.xml')).getroot()
+        doc = ET.parse(RES / folder / (icon + '.xml')).getroot()
         check(doc.tag == 'adaptive-icon' and doc.find('background') is not None and doc.find('foreground') is not None,
               'adaptive icon layer structure ' + folder + '/' + icon)
-        if folder.endswith('33'): check(doc.find('monochrome') is not None, 'Android13 themed icon layer')
-check('Q108,0 108,24' in (RES/'drawable/ic_focusweave.xml').read_text(), 'in-app logo has transparent rounded corners')
+        if folder.endswith('33'):
+            check(doc.find('monochrome') is not None, 'Android13 themed icon layer')
+check('Q108,0 108,24' in read_utf8(RES / 'drawable/ic_focusweave.xml'), 'in-app logo has transparent rounded corners')
 
 # Sibling tabs must slide, not fade through. Depth transitions are tested separately.
 tab_branch = main[main.index('RouteMotion.TAB -> {'):main.index('RouteMotion.NONE ->', main.index('RouteMotion.TAB -> {'))]
@@ -190,7 +223,7 @@ check('RouteMotion.tabSign(initialState.page, targetState.page' in tab_branch,
 check('Modifier.fillMaxSize().clipToBounds()' in main, 'sliding pages clipped to viewport')
 check('Crossfade(targetState = route.depth' in main, 'same-level tab titles do not restart crossfade')
 
-# All new visible text resources use two complete locale catalogs and positional placeholders.
+# All visible text resources use two complete locale catalogs and positional placeholders.
 def catalog(folder):
     rows = {}
     for file in sorted((RES / folder).glob('*.xml')):
@@ -202,6 +235,7 @@ def catalog(folder):
             check(key not in rows, 'unique resource: ' + folder + '/' + str(key))
             rows[key] = item
     return rows
+
 zh = catalog('values')
 en = catalog('values-en')
 check(set(zh) == set(en), 'complete default/English visible string catalogs')
@@ -223,14 +257,14 @@ for key, source in zh.items():
         check('other' in a and 'other' in b, 'plural other fallback: ' + key[1])
         check(all(sorted(param.findall(v)) == sorted(param.findall(a['other'])) for v in list(a.values()) + list(b.values())),
               'plural positional contract: ' + key[1])
-for p in ui_paths + [SRC/'data/FocusRepository.kt']:
-    body = p.read_text()
+for p in ui_paths + [SRC / 'data/FocusRepository.kt']:
+    body = read_utf8(p)
     check(not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"', body), 'no Chinese UI literal: ' + p.name)
     check(not re.search(r'Text\(\s*"[^"\n]+"', body), 'no bare Text business phrase: ' + p.name)
     for kind, name in re.findall(r'R\.(string|plurals)\.(\w+)', body):
         check((kind, name) in zh and (kind, name) in en, 'resource exists: ' + p.name + '/' + name)
-for path in (RES/'drawable').glob('*.xml'):
+for path in (RES / 'drawable').glob('*.xml'):
     ET.parse(path)
-check('autoMirrored="true"' in (RES/'drawable/ic_ui_back.xml').read_text(), 'directional back icon mirrors')
-check('autoMirrored' not in (RES/'drawable/ic_focusweave.xml').read_text(), 'brand icon not blanket-mirrored')
-print(f'PASS UI v2 source/resource contracts: {checks} checks; rendering, TalkBack, RTL/IME NOT RUN')
+check('autoMirrored="true"' in read_utf8(RES / 'drawable/ic_ui_back.xml'), 'directional back icon mirrors')
+check('autoMirrored' not in read_utf8(RES / 'drawable/ic_focusweave.xml'), 'brand icon not blanket-mirrored')
+print(f'PASS static source/resource contracts: {checks} checks; rendering, TalkBack, RTL/IME NOT RUN')
