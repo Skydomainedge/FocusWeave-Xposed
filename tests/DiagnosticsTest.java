@@ -1,4 +1,4 @@
-package io.github.focusweave.hook;
+package io.github.skydomainedge.focusweave.hook;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;

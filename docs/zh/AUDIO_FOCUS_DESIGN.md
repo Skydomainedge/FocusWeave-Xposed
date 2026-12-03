@@ -4,7 +4,7 @@
 
 ## 1. 目标与证据边界
 
-本文依据 `app/src/main/java/io/github/focusweave/{policy,hook}/` 实际源码与 `tests/` 测试集编写，描述 `v2.0.0` 当前实现的音频焦点仲裁与安全边界。
+本文依据 `app/src/main/java/io/github/skydomainedge/focusweave/{policy,hook}/` 实际源码与 `tests/` 测试集编写，描述当前实现的音频焦点仲裁与安全边界。
 
 - **设计目标**：仅对可验证身份的普通应用焦点损失配对（loser / winner）实施精细规则，而非全局禁用音频焦点。
 - **目标范围**：Android SDK 32–37（`minSdk 32` / `compileSdk 37` / `targetSdk 37`）、Modern **libxposed API 102**。
@@ -19,7 +19,7 @@
 - 来电静音、系统衰减与播放器自身响应可能来自不同路径，跳过一次 loss 通知并不承诺音频永不静音或永不暂停。
 - [Android 15 音频焦点请求资格限制](https://developer.android.com/about/versions/15/behavior-changes-15#restrictions-audio-focus) 约束 `targetSdk >= 35` 的请求方应用，要求其为顶部应用或运行前台服务（FGS）；模块自身 `targetSdk = 37` 不会改变第三方音源应用的 `targetSdk`。
 
-原上游基线为 [auag0/DisableAudioFocus (`66a2f4078d89816f15319a49c06813cb09ea9af8`)](https://github.com/auag0/DisableAudioFocus/tree/66a2f4078d89816f15319a49c06813cb09ea9af8)。其 `MainHook.kt` 使用 legacy Xposed `hookAllMethods` 拦截 `MediaFocusControl.requestAudioFocus`，除 `USAGE_VOICE_COMMUNICATION` 外直接短路返回 `AUDIOFOCUS_REQUEST_GRANTED`。该方式会绕过焦点栈仲裁与系统资格检查；FocusWeave 不沿用此路径，也不 Hook `requestAudioFocus`。
+传统的全局音频焦点禁用方案（如旧版全局短路模块）通常使用 legacy Xposed `hookAllMethods` 拦截 `MediaFocusControl.requestAudioFocus`，除通话外直接短路返回 `AUDIOFOCUS_REQUEST_GRANTED`。该方式会绕过焦点栈仲裁与系统资格检查；FocusWeave 为独立从零实现，完全摒弃该思路，绝不 Hook `requestAudioFocus`。
 
 ---
 
@@ -27,14 +27,14 @@
 
 ### 3.1 模块声明与进程门控
 
-- `META-INF/xposed/java_init.list`：`io.github.focusweave.hook.FocusModule`
+- `META-INF/xposed/java_init.list`：`io.github.skydomainedge.focusweave.hook.FocusModule`
 - `META-INF/xposed/module.prop`：`minApiVersion=102`、`targetApiVersion=102`、`staticScope=true`、`autoHotReload=false`
 - `META-INF/xposed/scope.list`：仅 `system`（Modern API 102 的 `system_server` 虚拟目标；`android` 对应 `system:ui` 等其他进程，不能替代 `system`）
 - 运行时进一步校验 `ModuleLoadedParam.isSystemServer()`，仅在 `onSystemServerStarting()` 内安装 Hook。
 
 ### 3.2 精确结构契约与原子回滚（`FocusAccess`）
 
-[`FocusAccess`](../../app/src/main/java/io/github/focusweave/hook/FocusAccess.java) 不按方法名遍历重载、不凭参数个数猜测绑定，而是对 `com.android.server.audio.FocusRequester`、`MediaFocusControl` 与 `AudioAttributes` 执行严格签名、返回类型与修饰符（`static` / `private` / `final`）校验：
+[`FocusAccess`](../../app/src/main/java/io/github/skydomainedge/focusweave/hook/FocusAccess.java) 不按方法名遍历重载、不凭参数个数猜测绑定，而是对 `com.android.server.audio.FocusRequester`、`MediaFocusControl` 与 `AudioAttributes` 执行严格签名、返回类型与修饰符（`static` / `private` / `final`）校验：
 
 - **外层 Hook 目标**：包可见实例方法 `boolean FocusRequester.handleFocusLossFromGain(int, FocusRequester, boolean)`
 - **内层 Hook 目标**：私有实例方法 `boolean FocusRequester.frameworkHandleFocusLoss(int, FocusRequester, boolean)`
@@ -46,7 +46,7 @@
 
 ## 4. 决策范围：先安全门，再规则
 
-[`FocusPolicy.evaluate`](../../app/src/main/java/io/github/focusweave/policy/FocusPolicy.java) 为纯内存、零 I/O 决策函数，任何不满足安全门的条件一律返回 `Action.SYSTEM`（原样透传）：
+[`FocusPolicy.evaluate`](../../app/src/main/java/io/github/skydomainedge/focusweave/policy/FocusPolicy.java) 为纯内存、零 I/O 决策函数，任何不满足安全门的条件一律返回 `Action.SYSTEM`（原样透传）：
 
 1. **全局与空值门**：`Verified` 快照启用且 `loser` / `winner` 均非空。
 2. **外部与强制门**：`forceDuck == false`，且 `externalOrMismatched == false`（要求双方 `mFocusController` 非空且为同一实例、`mFocusPolicy == null` 且 `mNotifyFocusOwnerOnDuck == true`）。
@@ -129,12 +129,12 @@ sequenceDiagram
 ### 7.1 严格配置编解码（`ConfigCodec` + `JsonSyntax`）
 
 - 读取远程 `SharedPreferences("focusweave")` 中的单个字符串键 `"snapshot"`，当前 `schema = 1`。
-- [`JsonSyntax`](../../app/src/main/java/io/github/focusweave/policy/JsonSyntax.java) 先于 `org.json` 执行严格 JSON 语法验证，拒绝注释、未加引号键、重复键、嵌套深度 `> 8` 与 token 数 `> 16384`。
-- [`ConfigCodec`](../../app/src/main/java/io/github/focusweave/policy/ConfigCodec.java) 拒绝未知键与隐式类型强转；边界上限为 **65536 字符 / 128 条规则 / 每条 32 个唯一来源 / 255 字符包名 / 非负整数 revision**。任何非法输入均整份退回 `PolicySnapshot.DISABLED`。
+- [`JsonSyntax`](../../app/src/main/java/io/github/skydomainedge/focusweave/policy/JsonSyntax.java) 先于 `org.json` 执行严格 JSON 语法验证，拒绝注释、未加引号键、重复键、嵌套深度 `> 8` 与 token 数 `> 16384`。
+- [`ConfigCodec`](../../app/src/main/java/io/github/skydomainedge/focusweave/policy/ConfigCodec.java) 拒绝未知键与隐式类型强转；边界上限为 **65536 字符 / 128 条规则 / 每条 32 个唯一来源 / 255 字符包名 / 非负整数 revision**。任何非法输入均整份退回 `PolicySnapshot.DISABLED`。
 
 ### 7.2 后台运行态与 PM 身份校验（`PolicyRuntime`）
 
-[`PolicyRuntime`](../../app/src/main/java/io/github/focusweave/hook/PolicyRuntime.java) 由单条名为 `FocusWeave-policy` 的 `HandlerThread` 独占全部远程偏好读取、系统 `Context` 获取、广播监听与 `PackageManager` 查询：
+[`PolicyRuntime`](../../app/src/main/java/io/github/skydomainedge/focusweave/hook/PolicyRuntime.java) 由单条名为 `FocusWeave-policy` 的 `HandlerThread` 独占全部远程偏好读取、系统 `Context` 获取、广播监听与 `PackageManager` 查询：
 
 - **多用户 PM 验证**：按已启用规则涉及的 `userId = uid / 100000` 创建对应用户 `Context`（上限 `16` 个用户、累计 `8192` 个包项），对每个普通 UID 调用 `pm.getPackagesForUid(uid)`，仅当唯一对应当前包名时才写入不可变 `identities` 映射；所有共享 UID 包均被排除。
 - **启动就绪探测与退避重试**：在注册全用户包/用户广播接收器前，通过 `ServiceManager.checkService("activity" / "package")` 检查核心系统服务是否已发布；未就绪或早期 `RECEIVER` 注册失败时采用有界指数退避（`1s → 2s → 4s → 8s → 16s`，之后汇入 30s 正常周期），且仅在 `PREF` 阶段故障时重置 `preferences` 监听，避免开机竞态拖延至 30 秒。
@@ -155,7 +155,7 @@ sequenceDiagram
 ## 8. 热路径性能、诊断日志、版本路由与非目标
 
 - **正常热路径零 I/O**：正常焦点决策只读取不可变 `Verified` 引用、`SystemClock.elapsedRealtime()`、已缓存反射 `Field` 与纯内存策略逻辑，不执行磁盘、偏好、PM、网络、Root Shell 或 `dumpsys` I/O。
-- **有界错误诊断（`FinalDiagnostics`）**：[`FinalDiagnostics`](../../app/src/main/java/io/github/focusweave/hook/FinalDiagnostics.java) **不维护后台线程**，也不记录媒体标题、曲目或常规焦点事件。仅在安装成功时记录一次 `Hooks installed`，在安装/刷新/运行期契约异常时通过限频（同 `stage:class` 60 秒 1 次、最多 64 键）的尽力同步接收器输出 `stage`、`class` 与 `rootcauseClass` 到 `Log` 与 `XposedModule.log`，并吞掉自身一切异常以免影响宿主。
+- **有界错误诊断（`FinalDiagnostics`）**：[`FinalDiagnostics`](../../app/src/main/java/io/github/skydomainedge/focusweave/hook/FinalDiagnostics.java) **不维护后台线程**，也不记录媒体标题、曲目或常规焦点事件。仅在安装成功时记录一次 `Hooks installed`，在安装/刷新/运行期契约异常时通过限频（同 `stage:class` 60 秒 1 次、最多 64 键）的尽力同步接收器输出 `stage`、`class` 与 `rootcauseClass` 到 `Log` 与 `XposedModule.log`，并吞掉自身一切异常以免影响宿主。
 - **API 路由策略**：
   - SDK `32–34`：`API32_34_STABLE_LOSS`
   - SDK `35–36`：`API35_36_RETAINS_TOP_FGS_ELIGIBILITY`（完整保留上游 `AudioService` / `HardeningEnforcer` / `OP_TAKE_AUDIO_FOCUS` 资格链）

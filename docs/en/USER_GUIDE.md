@@ -11,7 +11,7 @@
 
 ### 1.1 Choose the Right Standalone APK
 
-Download a single APK matching your device's supported app ABI from [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases):
+Download a single APK matching your device's supported app ABI from [GitHub Releases](https://github.com/Skydomainedge/FocusWeave-Xposed/releases):
 
 | APK Suffix | Supported Devices | Notes |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ Download a single APK matching your device's supported app ABI from [GitHub Rele
 | `FocusWeave-v2.0.0-armeabi-v7a.apk` | Devices supporting or running 32-bit ARM apps | Choose by supported app ABI, not CPU architecture alone |
 
 > [!IMPORTANT]
-> Both APKs share the exact same package name (`io.github.focusweave`), version, and signing certificate. **Install only one, never both**—they are standalone builds, not split-install bundles. No `x86` / `x86_64` APK is provided.
+> Both APKs share the exact same package name (`io.github.skydomainedge.focusweave`), version, and signing certificate. **Install only one, never both**—they are standalone builds, not split-install bundles. No `x86` / `x86_64` APK is provided.
 
 ### 1.2 Enable the Module & Configure Scope
 

@@ -4,7 +4,7 @@
 
 ## 1. Goals & Evidence Boundaries
 
-This document describes FocusWeave's audio focus arbitration architecture and safety boundaries directly from `app/src/main/java/io/github/focusweave/{policy,hook}/` and `tests/`.
+This document describes FocusWeave's audio focus arbitration architecture and safety boundaries directly from `app/src/main/java/io/github/skydomainedge/focusweave/{policy,hook}/` and `tests/`.
 
 - **Design goal**: Arbitrate focus-loss pairs (`loser` / `winner`) only for ordinary applications whose identities are strictly verified, rather than disabling audio focus globally.
 - **Target range**: Android SDK 32–37 (`minSdk 32` / `compileSdk 37` / `targetSdk 37`), Modern **libxposed API 102**.
@@ -19,7 +19,7 @@ Official [Manage audio focus](https://developer.android.com/media/optimize/audio
 - Call muting, system attenuation, and player-side reactions can originate from separate paths—skipping a loss notification does not guarantee audio will never mute or pause.
 - [Android 15 audio focus request restrictions](https://developer.android.com/about/versions/15/behavior-changes-15#restrictions-audio-focus) require `targetSdk >= 35` requesters to be the top app or run a qualifying foreground service (FGS). FocusWeave's own `targetSdk = 37` does not alter any third-party audio app's `targetSdk`.
 
-The upstream baseline [`auag0/DisableAudioFocus` (`66a2f4078d89816f15319a49c06813cb09ea9af8`)](https://github.com/auag0/DisableAudioFocus/tree/66a2f4078d89816f15319a49c06813cb09ea9af8) used legacy Xposed `hookAllMethods` on `MediaFocusControl.requestAudioFocus` to short-circuit nearly all requests (except `USAGE_VOICE_COMMUNICATION`) by returning `AUDIOFOCUS_REQUEST_GRANTED`. That bypasses focus-stack arbitration and platform eligibility checks. FocusWeave rejects that approach entirely and never hooks `requestAudioFocus`.
+Traditional global audio-focus bypass modules typically use legacy Xposed `hookAllMethods` on `MediaFocusControl.requestAudioFocus` to short-circuit nearly all requests (except `USAGE_VOICE_COMMUNICATION`) by returning `AUDIOFOCUS_REQUEST_GRANTED`. That bypasses focus-stack arbitration and platform eligibility checks. FocusWeave is an independent ground-up implementation that rejects that approach entirely and never hooks `requestAudioFocus`.
 
 ---
 
@@ -27,14 +27,14 @@ The upstream baseline [`auag0/DisableAudioFocus` (`66a2f4078d89816f15319a49c0681
 
 ### 3.1 Module Metadata & Process Gating
 
-- `META-INF/xposed/java_init.list`: `io.github.focusweave.hook.FocusModule`
+- `META-INF/xposed/java_init.list`: `io.github.skydomainedge.focusweave.hook.FocusModule`
 - `META-INF/xposed/module.prop`: `minApiVersion=102`, `targetApiVersion=102`, `staticScope=true`, `autoHotReload=false`
 - `META-INF/xposed/scope.list`: strictly `system` (the Modern API 102 virtual target for `system_server`; `android` targets processes such as `system:ui` and cannot substitute for `system`)
 - At runtime, `FocusModule` further verifies `ModuleLoadedParam.isSystemServer()` and installs hooks exclusively inside `onSystemServerStarting()`.
 
 ### 3.2 Exact Structural Contract & Atomic Rollback (`FocusAccess`)
 
-[`FocusAccess`](../../app/src/main/java/io/github/focusweave/hook/FocusAccess.java) never scans methods by name or guesses overloads by arity. It validates exact declaring classes, parameter types, return types, and modifiers (`static` / `private` / `final`) on `com.android.server.audio.FocusRequester`, `MediaFocusControl`, and `AudioAttributes`:
+[`FocusAccess`](../../app/src/main/java/io/github/skydomainedge/focusweave/hook/FocusAccess.java) never scans methods by name or guesses overloads by arity. It validates exact declaring classes, parameter types, return types, and modifiers (`static` / `private` / `final`) on `com.android.server.audio.FocusRequester`, `MediaFocusControl`, and `AudioAttributes`:
 
 - **Outer hook target**: package-private instance method `boolean FocusRequester.handleFocusLossFromGain(int, FocusRequester, boolean)`
 - **Inner hook target**: private instance method `boolean FocusRequester.frameworkHandleFocusLoss(int, FocusRequester, boolean)`
@@ -46,7 +46,7 @@ Both hooks are installed with `XposedInterface.ExceptionMode.PASSTHROUGH` so exc
 
 ## 4. Decision Scope: Safety Gates First, User Rules Second
 
-[`FocusPolicy.evaluate`](../../app/src/main/java/io/github/focusweave/policy/FocusPolicy.java) is a pure in-memory, zero-I/O function. Failing any safety gate unconditionally returns `Action.SYSTEM`:
+[`FocusPolicy.evaluate`](../../app/src/main/java/io/github/skydomainedge/focusweave/policy/FocusPolicy.java) is a pure in-memory, zero-I/O function. Failing any safety gate unconditionally returns `Action.SYSTEM`:
 
 1. **Global & null gate**: `Verified` snapshot must be enabled and both `loser` and `winner` non-null.
 2. **External & forced gate**: `forceDuck == false`, and `externalOrMismatched == false` (both `mFocusController` references non-null and identical, `mFocusPolicy == null`, and `mNotifyFocusOwnerOnDuck == true`).
@@ -129,12 +129,12 @@ sequenceDiagram
 ### 7.1 Strict Configuration Codec (`ConfigCodec` + `JsonSyntax`)
 
 - Reads a single string key `"snapshot"` (`schema = 1`) from remote `SharedPreferences("focusweave")`.
-- [`JsonSyntax`](../../app/src/main/java/io/github/focusweave/policy/JsonSyntax.java) validates strict RFC-8259 syntax before `org.json` parses it, rejecting comments, unquoted keys, duplicate keys, nesting depth `> 8`, and token count `> 16384`.
-- [`ConfigCodec`](../../app/src/main/java/io/github/focusweave/policy/ConfigCodec.java) rejects unknown keys and implicit type coercions, enforcing hard bounds of **65536 chars / 128 rules / 32 unique sources per rule / 255-char package names / non-negative integer `revision`**. Any invalid payload degrades cleanly to `PolicySnapshot.DISABLED`.
+- [`JsonSyntax`](../../app/src/main/java/io/github/skydomainedge/focusweave/policy/JsonSyntax.java) validates strict RFC-8259 syntax before `org.json` parses it, rejecting comments, unquoted keys, duplicate keys, nesting depth `> 8`, and token count `> 16384`.
+- [`ConfigCodec`](../../app/src/main/java/io/github/skydomainedge/focusweave/policy/ConfigCodec.java) rejects unknown keys and implicit type coercions, enforcing hard bounds of **65536 chars / 128 rules / 32 unique sources per rule / 255-char package names / non-negative integer `revision`**. Any invalid payload degrades cleanly to `PolicySnapshot.DISABLED`.
 
 ### 7.2 Background Runtime & PM Identity Verification (`PolicyRuntime`)
 
-[`PolicyRuntime`](../../app/src/main/java/io/github/focusweave/hook/PolicyRuntime.java) dedicates a single `HandlerThread` (`FocusWeave-policy`) to all remote preference reads, system `Context` lookups, broadcast registration, and `PackageManager` queries:
+[`PolicyRuntime`](../../app/src/main/java/io/github/skydomainedge/focusweave/hook/PolicyRuntime.java) dedicates a single `HandlerThread` (`FocusWeave-policy`) to all remote preference reads, system `Context` lookups, broadcast registration, and `PackageManager` queries:
 
 - **Multi-user PM verification**: Creates per-user contexts for each `userId = uid / 100000` referenced by enabled rules (capped at `16` users and `8192` packages total). Calls `pm.getPackagesForUid(uid)` on each ordinary UID and inserts `(uid -> packageName)` into the immutable `identities` map only when uniquely owned by that single package; all shared-UID packages are excluded.
 - **Boot readiness check & exponential backoff**: Before calling `registerReceiverAsUser`, checks `ServiceManager.checkService("activity" / "package")` for core service availability. When services are not yet published—or if early `RECEIVER` registration fails—it schedules bounded exponential backoff (`1s → 2s → 4s → 8s → 16s`, then hands off to the 30-second periodic timer) and resets `preferences` only on genuine `Stage.PREF` failures, avoiding 30-second boot delays.
@@ -155,7 +155,7 @@ The following behaviors are verified in source and explicitly bounded:
 ## 8. Hot-Path Performance, Diagnostics, API Routing & Non-Goals
 
 - **Zero hot-path I/O**: Normal focus decisions read only an immutable `Verified` reference, `SystemClock.elapsedRealtime()`, cached reflection `Field`s, and pure in-memory policy logic—performing zero disk, preference, PM, network, root shell, or `dumpsys` I/O.
-- **Bounded error diagnostics (`FinalDiagnostics`)**: [`FinalDiagnostics`](../../app/src/main/java/io/github/focusweave/hook/FinalDiagnostics.java) maintains **no background thread** and never logs media titles, track info, or routine focus events. It logs `Hooks installed` once upon clean installation and uses a bounded, rate-limited (once per 60 seconds per `stage:class`, max 64 keys) best-effort synchronous sink to emit only `stage`, `class`, and `rootcauseClass` to `Log` and `XposedModule.log`, swallowing all internal exceptions to protect the host.
+- **Bounded error diagnostics (`FinalDiagnostics`)**: [`FinalDiagnostics`](../../app/src/main/java/io/github/skydomainedge/focusweave/hook/FinalDiagnostics.java) maintains **no background thread** and never logs media titles, track info, or routine focus events. It logs `Hooks installed` once upon clean installation and uses a bounded, rate-limited (once per 60 seconds per `stage:class`, max 64 keys) best-effort synchronous sink to emit only `stage`, `class`, and `rootcauseClass` to `Log` and `XposedModule.log`, swallowing all internal exceptions to protect the host.
 - **API routing profiles**:
   - SDK `32–34`: `API32_34_STABLE_LOSS`
   - SDK `35–36`: `API35_36_RETAINS_TOP_FGS_ELIGIBILITY` (preserves upstream `AudioService` / `HardeningEnforcer` / `OP_TAKE_AUDIO_FOCUS` eligibility chain)

@@ -18,28 +18,27 @@
 
 **简体中文** · [English](./README_EN.md)
 
-[![CI](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave?color=0ea5e9)](https://github.com/Skydomainedge/FocusWeave/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![CI](https://github.com/Skydomainedge/FocusWeave-Xposed/actions/workflows/ci.yml/badge.svg)](https://github.com/Skydomainedge/FocusWeave-Xposed/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave-Xposed?color=0ea5e9)](https://github.com/Skydomainedge/FocusWeave-Xposed/releases/latest)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 [![Xposed](https://img.shields.io/badge/Xposed-Modern%20API%20102-6366f1.svg)](#architecture)
 [![Android](https://img.shields.io/badge/Android-API%2032%E2%80%9336%20%2837%20Exp%29-3ddc84.svg)](#compatibility-status)
 [![UI](https://img.shields.io/badge/UI-Compose%20M3E-f59e0b.svg)](./docs/zh/UI_ARCHITECTURE.md)
-[![Based On](https://img.shields.io/badge/Based%20On-auag0%2FDisableAudioFocus-64748b.svg)](https://github.com/auag0/DisableAudioFocus)
 [![AI Collaboration](https://img.shields.io/badge/Vibe%20Coding-Eta%20%2B%20gpt--6.1--sol%20%E2%86%92%20Antigravity%20%2B%20Gemini%204%20Neon%20%28XHigh%29-8b5cf6.svg)](#ai-collaboration)
 
-[界面一览](#showcase) · [核心特性](#features) · [支持与验证状态](#compatibility-status) · [架构设计](#architecture) · [快速上手](#quick-start) · [源码构建](#build-from-source) · [路线图](#roadmap) · [文档导航](#documentation) · [协作声明](#ai-collaboration) · [致谢与许可](#attribution-license)
+[界面一览](#showcase) · [核心特性](#features) · [支持与验证状态](#compatibility-status) · [架构设计](#architecture) · [快速上手](#quick-start) · [源码构建](#build-from-source) · [路线图](#roadmap) · [文档导航](#documentation) · [协作声明](#ai-collaboration) · [开源协议](#attribution-license)
 
 </div>
 
 ---
 
 > [!NOTE]
-> **项目溯源与重写声明（MIT License）**  
-> **FocusWeave（焦点织控）** 继承自 [`auag0/DisableAudioFocus`](https://github.com/auag0/DisableAudioFocus)（基线提交 `66a2f4078d89816f15319a49c06813cb09ea9af8`）的问题域与原始 MIT 版权署名，但在技术实现上采用全新包名（`io.github.focusweave`）彻底重写：摒弃旧版全局短路 `requestAudioFocus` 并伪造 `AUDIOFOCUS_REQUEST_GRANTED` 的做法，改为在 `FocusRequester` 失焦链路按应用配对实施精细仲裁。
+> **独立原创项目声明（GNU GPLv3 · `io.github.skydomainedge.focusweave`）**  
+> **FocusWeave（焦点织控）** 是完全从零独立编写的现代 Android 音频焦点仲裁模块，以独立包名 **`io.github.skydomainedge.focusweave`** 与标准 **GNU General Public License v3.0 or later（GPL-3.0-or-later）** 协议（`Copyright (C) 2026 Skydomainedge`）开源发布：摒弃传统全局短路 `requestAudioFocus` 并伪造 `AUDIOFOCUS_REQUEST_GRANTED` 的做法，改为在 `FocusRequester` 失焦链路按应用配对实施精细仲裁。
 
 > [!IMPORTANT]
 > **维护者自述与 AI 协作链路声明（Vibe Coding）**  
-> 本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，并非经过完整产品认证的商业音频方案。项目由 **Eta Agent 平台 + `gpt-6.1-sol`** 完成 `preview.1`–`v2.0.0` 核心研发与首次发布，**自 `v2.0.1` 起由 Google Antigravity（反重力）Agent 底座 + Gemini 4 Neon (XHigh) 接手**全面审查、运行态加固、CI/CD 云端发版、双语文档重构及后续迭代。AI 协助、静态检查或自动化测试通过均不替代独立安全审查与真机验证；**当前最新正式版本为 `v2.0.1`（`versionCode 20009`），默认规则关闭，请按需启用并保留回退方案。**
+> 本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，并非经过完整产品认证的商业音频方案。项目由 **Eta Agent 平台 + `gpt-6.1-sol`** 完成 `preview.1`–`v2.0.0` 核心研发与首次发布，**自 `v2.0.1` 起由 Google Antigravity（反重力）Agent 底座 + Gemini 4 Neon (XHigh) 接手**全面审查、运行态加固、CI/CD 云端发版、双语文档重构、独立仓库迁移与后续迭代。AI 协助、静态检查或自动化测试通过均不替代独立安全审查与真机验证；**当前最新正式版本为 `v2.1.0`（`versionCode 20100`，新包名 `io.github.skydomainedge.focusweave`），默认规则关闭，请按需启用并保留回退方案。**
 
 <a id="showcase"></a>
 ## 界面一览
@@ -86,7 +85,7 @@
 | 目标范围 | 代码 Profile / 策略 | 静态核验 | 当前真机验证状态 |
 | --- | --- | --- | --- |
 | **Android 12L–14（API 32–34）** | `API32_34_STABLE_LOSS`，总开关 + 有效规则 | AOSP 源码契约已离线断言 | 未测 |
-| **Android 15–16（API 35–36）** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，保留 top/FGS 资格链 | AOSP loss 与资格链已断言 | API 36 有 `preview.3` 单机 Spotify/B站普通 `GAIN` 有限日志证据；**`v2.0.1` 正式无探针包及完整场景待独立回归**（可借助 Debug P0 采集包开展回归） |
+| **Android 15–16（API 35–36）** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，保留 top/FGS 资格链 | AOSP loss 与资格链已断言 | API 36 有 `preview.3` 单机 Spotify/B站普通 `GAIN` 有限日志证据；**`v2.1.0` 正式无探针包及完整场景待独立回归**（可借助 Debug P0 采集包开展回归） |
 | **Android 17（API 37）** | `API37_EXPERIMENTAL_UNVERIFIED`，**默认仅透传**，需显式开启 `experimental37` 且契约全匹配 | 暂无发布源码基线（未核验） | 未测（未宣称稳定支持） |
 | **DSP 共存 / 安全场景 / ARMv7a / UI 验收** | 零音频层侵入；独立双 ABI 分发 | 静态审计 + Release 零遥测 DEX 验包 + 1109 项契约 + JVM 单测 | 均未完成实机全量验收（详见 [兼容矩阵](./docs/zh/COMPATIBILITY.md)） |
 
@@ -155,7 +154,7 @@ flowchart TB
 
 ### 下载独立 APK（二选一）
 
-从 [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) 下载匹配设备应用 ABI 的单个安装包（每次发布附带 `SHA256SUMS` 与 `build-receipt.json` 校验回执）：
+从 [GitHub Releases](https://github.com/Skydomainedge/FocusWeave-Xposed/releases) 下载匹配设备应用 ABI 的单个安装包（每次发布附带 `SHA256SUMS` 与 `build-receipt.json` 校验回执）：
 
 | 安装包后缀 | 适用平台 | 说明 |
 | --- | --- | --- |
@@ -163,11 +162,11 @@ flowchart TB
 | `armeabi-v7a.apk` | 支持 32 位 ARM 应用的 Android | 按系统实际支持的应用 ABI 选择，不只看 CPU 型号 |
 
 > [!TIP]
-> 两个 APK 包名、版本和签名完全一致，**任选一个安装即可**（支持从 `v2.0.0` 同签名直接覆盖升级），不是需要同时安装的 Split APK 组合。本发布不包含 `x86` / `x86_64`。
+> 两个 APK 拥有相同包名（`io.github.skydomainedge.focusweave`）、版本号和签名，**任选一个安装即可**，不是需要同时安装的 Split APK 组合。本发布不包含 `x86` / `x86_64`。若此前安装过旧版 `v2.0.x`（包名 `io.github.focusweave`），请先卸载旧包再安装 `v2.1.0`。
 
 ### 四步启用流程
 
-1. **安装并启用模块**：安装 APK，在支持 **Modern API 102** 的 LSPosed 中启用「焦点织控 / FocusWeave」（**不要**同时启用旧版全局 DisableAudioFocus）。
+1. **安装并启用模块**：安装 APK，在支持 **Modern API 102** 的 LSPosed 中启用「焦点织控 / FocusWeave」（**不要**同时启用旧版全局短路音频焦点模块）。
 2. **正确勾选作用域并重启**：作用域勾选 **`system`（`system_server`）**，**不是 `android`**，也无需勾选具体音乐/视频应用；保存后**手动重启设备**。
 3. **配置应用规则**：打开应用 → 进入「应用」为播放器设置受打断保护、压低策略与触发来源（或为干扰源开启主动礼让）→ 开启单应用规则开关 → 返回「概览」开启**本地规则总开关**。
 4. **验证实际行为**：核对概览页「配置接口提交」状态与 LSPosed 日志（正常加载后可见 `Hooks installed`），再以真实播放切换验证效果。更多场景配方与排障见 [用户使用指南](./docs/zh/USER_GUIDE.md)。
@@ -239,8 +238,9 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
   - 修复 `PolicyRuntime` 30s 周期无闪烁刷新与开机 `RECEIVER` 服务探测/指数退避重试、单规则身份失配安全隔离与生产 `PolicyRuntimeTest`；
   - 共享 UID 来源拦截、O(N) 扫描、`AppIconCache` 包事件驱逐 LRU、48 项有界 `AppMemoriesSaver`、宽屏边距统一、`Models.kt` 校验双语本地化与客户端纯 JVM Kotlin/JUnit 单测套件；
   - 编译期隔离的 Debug 专用 P0 遥测与主机预言机对账工具链（Release 经严格零泄漏 DEX 门禁校验）、`docs/zh/` 与 `docs/en/` 1:1 英文文档镜像与双语双主题 README 视觉套件，并正式发布 **`v2.0.1`**。
+- [x] **独立仓库迁移、个人包名与 GPLv3 许可确立（`v2.1.0`）**：彻底脱离历史 Fork 迁入自立仓库 `Skydomainedge/FocusWeave-Xposed`、全量重命名包名为 `io.github.skydomainedge.focusweave`（直接满足 `Xposed-Modules-Repo` 自动录入规范）、确立 `GNU GPLv3 (GPL-3.0-or-later)` 开源许可并同步全仓 SPDX 许可头与双语宣传图。
 - [ ] **下一阶段重点演进（详见 [`docs/zh/ROADMAP.md`](./docs/zh/ROADMAP.md)）**：
-  - **P0 真机回归矩阵**：基于 `v2.0.1` 正式无探针包及 Debug P0 采集工具完成独立听感与冷启动回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测。
+  - **P0 真机回归矩阵**：基于 `v2.1.0` 正式无探针包及 Debug P0 采集工具完成独立听感与冷启动回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测。
 
 ---
 
@@ -259,7 +259,7 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 | [Debug 专用 P0 采集手册](./docs/zh/DEBUG_TELEMETRY.md) | 测试者 / 开发者 | 编译期隔离 Debug 遥测、`FW_P0_V1` Schema 与主机预言机对账工具 |
 | [开发、构建与发布手册](./docs/zh/DEVELOPMENT.md) | 贡献者 / 维护者 | 工具链基线、本地构建/测试命令、CI 门禁与云端签名发版流程 |
 | [演进路线图](./docs/zh/ROADMAP.md) | 全部读者 | 已完成里程碑与 P0–P3 后续优先级规划 |
-| [变更日志](./CHANGELOG.md) | 全部读者 | `v2.0.1`、`v2.0.0` 与历史预览版演进记录（含 [v2.0.1](./docs/releases/v2.0.1.md) / [v2.0.0](./docs/releases/v2.0.0.md) Release Notes） |
+| [变更日志](./CHANGELOG.md) | 全部读者 | `v2.1.0`、`v2.0.1`、`v2.0.0` 演进记录（含 [v2.1.0](./docs/releases/v2.1.0.md) / [v2.0.1](./docs/releases/v2.0.1.md) / [v2.0.0](./docs/releases/v2.0.0.md) Release Notes） |
 | [历史过程文档归档](./docs/archive/README.md) | 审计 / 溯源 | `preview.3`–`preview.8` 及 `v2.0.0` 阶段性历史验收与过程回执 |
 
 ---
@@ -270,7 +270,7 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 - **Vibe Coding 学习背景与维护责任**：本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，用于探索 Android 音频焦点机制、Modern Xposed（API 102）与 Jetpack Compose M3E 实践。项目由维护者提出目标、审阅架构取舍并承担发布与维护责任。
 - **跨 Agent 协作交接链路**：
   - **阶段 A · 核心研发与 `v2.0.0` 发布（`preview.1` → `v2.0.0`）**：在 Android 设备上通过 **Eta Agent 平台** 协助源码研究、代码实现、测试编写、问题分析与发布准备，主要模型配置为 **`gpt-6.1-sol`**（GPT 6.1 Sol，服务商配置名称，不据此推断具体部署版本）；`v2.0.0` 二进制包在 Android ARM64 设备的 **Eta Debian chroot** 环境完成编译（部分官方 x86_64 Android 工具经 QEMU 包装运行，仅属构建环境，非 APK 运行依赖）。
-  - **阶段 B · 架构审计、工程加固与 `v2.0.1+` 演进（`v2.0.1` 起持续）**：由 **Google Antigravity（反重力）Agent 底座** 搭配 **Gemini 4 Neon (XHigh)** 模型接手项目全面审查、运行态/客户端加固、GitHub Actions 云端签名发版流水线、Debug P0 采集工具链、中英分目录文档重构与双语 README 宣传视觉体系建设，并完成 `v2.0.1` 正式发布。
+  - **阶段 B · 架构审计、工程加固与 `v2.0.1+` 演进（`v2.0.1` 起持续）**：由 **Google Antigravity（反重力）Agent 底座** 搭配 **Gemini 4 Neon (XHigh)** 模型接手项目全面审查、运行态/客户端加固、GitHub Actions 云端签名发版流水线、Debug P0 采集工具链、中英分目录文档重构、双语 README 宣传视觉体系建设，以及独立仓库迁移（`FocusWeave-Xposed` / `io.github.skydomainedge.focusweave` / `GPLv3`）与 `v2.1.0` 发布筹备。
 - **质量兜底与诚实边界**：为弥补人工审查与 AI 协作的固有局限，仓库配套了纯 JDK 决策/编解码/模拟 Hook/生产 `PolicyRuntime` 单测、客户端 JVM Kotlin/JUnit 单测、AOSP API 32–36 离线源码契约、UI/双语/文档链接检查及 Release 零遥测 DEX 与 16 KB 对齐验包门禁。但 **AI 协助、静态检查通过或文档声明均不替代独立安全审查与真实设备验证**。
 
 ---
@@ -278,7 +278,7 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 <a id="contributing"></a>
 ## 参与贡献
 
-- **反馈 Issue**：请前往 [GitHub Issues](https://github.com/Skydomainedge/FocusWeave/issues) 并附上 Android 版本 / ROM、LSPosed 与框架 API 版本、涉及应用包名、规则配置、复现步骤以及预期/实际表现。分享日志前务必检查隐私，**切勿提交 Token、私钥、签名文件、曲目名或媒体链接**。
+- **反馈 Issue**：请前往 [GitHub Issues](https://github.com/Skydomainedge/FocusWeave-Xposed/issues) 并附上 Android 版本 / ROM、LSPosed 与框架 API 版本、涉及应用包名、规则配置、复现步骤以及预期/实际表现。分享日志前务必检查隐私，**切勿提交 Token、私钥、签名文件、曲目名或媒体链接**。
 - **提交 PR**：欢迎小而聚焦的 Pull Request；建议将 UI 改动、焦点策略改动与权限/构建改动拆分开来。请在描述中分别报告“源码/JDK 测试”“APK 静态检查”与“真机实测”结果，不以一个层级代替另一个层级。
 
 ---
@@ -286,9 +286,24 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 <a id="attribution-license"></a>
 ## 致谢与开源协议
 
-### 上游溯源与致谢
-- 感谢原项目作者 [**auag0**](https://github.com/auag0) 创建并开源 [`DisableAudioFocus`](https://github.com/auag0/DisableAudioFocus)（基线提交 `66a2f4078d89816f15319a49c06813cb09ea9af8`），保留原始作者署名与 MIT 许可。
+### 开源生态致谢
 - 感谢 [`libxposed`](https://github.com/libxposed)（API / Service / Interface 102.0.0）与 Google AndroidX / Jetpack Compose Material 3 开源生态。完整第三方组件与校验信息见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 
-### 许可证
-本项目遵循 **MIT License**，完整条款请参阅 [LICENSE](./LICENSE)。第三方依赖及 `tests/aosp/` 静态研究快照各自遵循其上游许可协议。
+### 许可证（GNU GPLv3）
+
+```text
+FocusWeave — Per-App Android Audio Focus Orchestrator
+Copyright (C) 2026 Skydomainedge
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+```
+
+本项目遵循 **GNU General Public License v3.0 or later（`GPL-3.0-or-later`）**，完整条款请参阅 [LICENSE](./LICENSE)。第三方依赖（Apache-2.0）及 `tests/aosp/` 静态研究快照各自遵循其上游许可协议。

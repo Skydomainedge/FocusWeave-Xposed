@@ -1,4 +1,4 @@
-package io.github.focusweave.ui;
+package io.github.skydomainedge.focusweave.ui;
 
 /** Pure Java topology tests: deliberately no Android, Compose, clock, or business effects. */
 public final class RouteMotionTest {

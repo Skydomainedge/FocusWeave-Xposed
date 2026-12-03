@@ -36,7 +36,7 @@ concurrency:
 jobs:
   release:
     name: Build, Verify & Release
-    if: github.repository == 'Skydomainedge/FocusWeave'
+    if: github.repository == 'Skydomainedge/FocusWeave-Xposed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -111,7 +111,7 @@ jobs:
 
           if publish:
               releases_raw = subprocess.check_output(
-                  ['gh', 'api', '--paginate', '--slurp', 'repos/Skydomainedge/FocusWeave/releases'],
+                  ['gh', 'api', '--paginate', '--slurp', 'repos/Skydomainedge/FocusWeave-Xposed/releases'],
                   text=True,
               )
               pages = json.loads(releases_raw)
@@ -337,7 +337,7 @@ jobs:
         if: steps.meta.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: Skydomainedge/FocusWeave
+          GH_REPO: Skydomainedge/FocusWeave-Xposed
           TAG: ${{ steps.meta.outputs.tag }}
           DRAFT: ${{ steps.meta.outputs.draft }}
           PRERELEASE: ${{ steps.meta.outputs.prerelease }}
@@ -353,7 +353,7 @@ jobs:
           # FocusWeave ${TAG}
 
           Built and signed via GitHub Actions from commit \`${GITHUB_SHA}\`.
-          See [CHANGELOG.md](https://github.com/Skydomainedge/FocusWeave/blob/${TAG}/CHANGELOG.md) for detailed changes.
+          See [CHANGELOG.md](https://github.com/Skydomainedge/FocusWeave-Xposed/blob/${TAG}/CHANGELOG.md) for detailed changes.
           EOF
           fi
 
@@ -362,11 +362,11 @@ jobs:
           import json, subprocess, sys
           tag, sha = sys.argv[1], sys.argv[2]
           ref = json.loads(subprocess.check_output(
-              ['gh', 'api', f'repos/Skydomainedge/FocusWeave/git/ref/tags/{tag}'], text=True
+              ['gh', 'api', f'repos/Skydomainedge/FocusWeave-Xposed/git/ref/tags/{tag}'], text=True
           ))['object']
           if ref['type'] == 'tag':
               ref = json.loads(subprocess.check_output(
-                  ['gh', 'api', f'repos/Skydomainedge/FocusWeave/git/tags/{ref["sha"]}'], text=True
+                  ['gh', 'api', f'repos/Skydomainedge/FocusWeave-Xposed/git/tags/{ref["sha"]}'], text=True
               ))['object']
           assert ref['type'] == 'commit' and ref['sha'] == sha, f'Tag {tag} points to {ref["sha"]}, expected {sha}'
           print(f'Verified tag {tag} -> {sha}')

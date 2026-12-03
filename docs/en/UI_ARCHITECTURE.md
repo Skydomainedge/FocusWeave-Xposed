@@ -2,7 +2,7 @@
 
 [简体中文](../zh/UI_ARCHITECTURE.md) · **English**
 
-> This document is the **single source of truth** for FocusWeave's client UI, authored directly from `app/src/main/java/io/github/focusweave/{ui,data}/`, `app/src/main/res/`, and `tests/verify-ui.py`. Historical `preview.5`–`preview.8` incremental records are archived under [docs/archive/](../archive/README.md).
+> This document is the **single source of truth** for FocusWeave's client UI, authored directly from `app/src/main/java/io/github/skydomainedge/focusweave/{ui,data}/`, `app/src/main/res/`, and `tests/verify-ui.py`. Historical `preview.5`–`preview.8` incremental records are archived under [docs/archive/](../archive/README.md).
 
 ---
 
@@ -123,7 +123,7 @@ During animated route transitions, exiting content is completely neutralized so 
 
 ## 5. Source Selection Safety & Shared-UID Consistency
 
-- **Empty list semantics & broadening guard**: An empty `sources` list means "all eligible ordinary-media and notification-usage sources", not "none". [`SourceSelection.java`](../../app/src/main/java/io/github/focusweave/ui/SourceSelection.java) guarantees:
+- **Empty list semantics & broadening guard**: An empty `sources` list means "all eligible ordinary-media and notification-usage sources", not "none". [`SourceSelection.java`](../../app/src/main/java/io/github/skydomainedge/focusweave/ui/SourceSelection.java) guarantees:
   - Re-selecting an already selected item at the 32-source cap stays idempotent and never inverts to deselection;
   - Same-UID and shared-UID apps cannot be added;
   - Deselecting the last item (including rapid queued removals) never writes an empty list silently—only explicitly confirming the `AlertDialog` writes `emptyList()`, while dismissing or canceling writes nothing.
@@ -137,7 +137,7 @@ During animated route transitions, exiting content is completely neutralized so 
 - **Complete bilingual catalogs**: Simplified Chinese (`res/values/`) and English (`res/values-en/`) maintain 100% key and positional-placeholder parity across both `src/main` and `src/debug`, prefixed by area (`fw_`, `ov_`, `al_`, `rd_`, `sp_`, `gd_`, `dt_`, `dbg_`). Hardcoded business text in UI, `FocusRepository.kt`, and `Models.kt` is forbidden and enforced by `tests/verify-ui.py`.
 - **Single-language app name**: Displays `焦点织控` in Chinese and `FocusWeave` in English; toolbar `fw_brand` references `@string/app_name` directly so Android resolves the locale automatically without an in-app language switcher.
 - **Placeholders, plurals & BiDi**: All formatted strings use explicit positional specifiers (e.g. `%1$d`), all counts use `<plurals>` (`one`/`other` in English, `other` in Chinese), package names and UIDs wrap with `BidiFormatter.getInstance().unicodeWrap(...)` for display only, and technical integers format via `NumberFormat.getIntegerInstance(locale)`.
-- **Typed validation errors & block reasons**: [`Models.kt`](../../app/src/main/java/io/github/focusweave/data/Models.kt) uses `SnapshotValidationException(SnapshotError)` and `BlockReason` so all user-visible error messages localize cleanly across locales.
+- **Typed validation errors & block reasons**: [`Models.kt`](../../app/src/main/java/io/github/skydomainedge/focusweave/data/Models.kt) uses `SnapshotValidationException(SnapshotError)` and `BlockReason` so all user-visible error messages localize cleanly across locales.
 - **Accessibility semantics**:
   - `SettingSwitch`, `ChoiceRow`, `SourceChoice`, and Overview's master control row each expose a single outer interactive row with the appropriate semantic role (`Role.Switch` / `Role.RadioButton` / `Role.Checkbox`) while inner decorative controls clear duplicate semantics;
   - Ducking radio rows live inside `selectableGroup()`;

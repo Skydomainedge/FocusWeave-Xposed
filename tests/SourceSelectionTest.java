@@ -1,4 +1,4 @@
-package io.github.focusweave.ui;
+package io.github.skydomainedge.focusweave.ui;
 
 import java.util.ArrayList;
 import java.util.List;

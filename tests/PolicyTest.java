@@ -1,7 +1,7 @@
-package io.github.focusweave.policy;
+package io.github.skydomainedge.focusweave.policy;
 
 import java.util.*;
-import static io.github.focusweave.policy.FocusPolicy.Action.*;
+import static io.github.skydomainedge.focusweave.policy.FocusPolicy.Action.*;
 
 /** Run with a plain JDK; this compilation does not include android.jar or org.json. */
 public final class PolicyTest {

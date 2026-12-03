@@ -126,7 +126,7 @@ def parse_package_dump(dump_text: str) -> dict:
                 perms.append(perm)
 
     return {
-        'package': 'io.github.focusweave',
+        'package': 'io.github.skydomainedge.focusweave',
         'versionName': version_name,
         'versionCode': version_code,
         'debuggable': debuggable,
@@ -181,10 +181,10 @@ def collect_env(serial: str | None, scenario: str, label: str) -> dict:
             device[key] = scrub_text(val)
 
     try:
-        pkg_dump = adb_shell(serial, 'dumpsys', 'package', 'io.github.focusweave', timeout=20)
+        pkg_dump = adb_shell(serial, 'dumpsys', 'package', 'io.github.skydomainedge.focusweave', timeout=20)
         module = parse_package_dump(pkg_dump)
     except Exception:
-        module = {'package': 'io.github.focusweave', 'error': 'dumpsys_package_unavailable'}
+        module = {'package': 'io.github.skydomainedge.focusweave', 'error': 'dumpsys_package_unavailable'}
 
     return {
         'schema': 'p0-env/v1',

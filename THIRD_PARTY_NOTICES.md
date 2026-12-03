@@ -1,16 +1,19 @@
-# Third-party sources and provenance
+# License and Third-Party Notices
 
-## Upstream project
+## Project License
 
-DisableAudioFocus by auag0, MIT License, commit `66a2f4078d89816f15319a49c06813cb09ea9af8`. Original copyright and license are retained in LICENSE. This is a new package and rewrite, not an upstream-signed update.
+**FocusWeave (焦点织控)**  
+Copyright (C) 2026 Skydomainedge
+
+FocusWeave is an independent, ground-up Android/Xposed implementation licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**—see [LICENSE](./LICENSE). All application, policy kernel, `system_server` hook, Compose UI, test, and tooling code in this repository is authored from scratch and does not derive source code from legacy global-bypass modules.
 
 ## Google AndroidX UI
 
-AndroidX / Jetpack Compose Material3, Apache-2.0. Official repository: https://github.com/androidx/androidx . Material3 1.5.0, Compose UI/Foundation 1.12.0. AndroidX graphics-path native library may be packaged by the UI dependency; it is not a custom audio DSP/HAL component. Embedded license metadata from dependencies is not deliberately stripped.
+AndroidX / Jetpack Compose Material3, Apache-2.0 (GPLv3-compatible). Official repository: https://github.com/androidx/androidx . Material3 1.5.0, Compose UI/Foundation 1.12.0. AndroidX graphics-path native library may be packaged by the UI dependency; it is not a custom audio DSP/HAL component. Embedded license metadata from dependencies is not deliberately stripped.
 
 ## libxposed
 
-Official API/service/interface 102.0.0, Apache-2.0. Sources https://github.com/libxposed/api and https://github.com/libxposed/service . AAR/POM inputs are vendored under vendor/maven. API is compileOnly and must not be defined in final DEX; service and interface are runtime dependencies.
+Official API/service/interface 102.0.0, Apache-2.0 (GPLv3-compatible). Sources https://github.com/libxposed/api and https://github.com/libxposed/service . AAR/POM inputs are vendored under vendor/maven. API is compileOnly and must not be defined in final DEX; service and interface are runtime dependencies.
 
 Pinned AAR SHA-256:
 

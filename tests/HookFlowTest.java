@@ -1,10 +1,10 @@
-package io.github.focusweave.hook;
+package io.github.skydomainedge.focusweave.hook;
 
 import android.os.Build;
 import com.android.server.audio.FocusRequester;
 import com.android.server.audio.MediaFocusControl;
-import io.github.focusweave.policy.FocusPolicy;
-import io.github.focusweave.policy.PolicySnapshot;
+import io.github.skydomainedge.focusweave.policy.FocusPolicy;
+import io.github.skydomainedge.focusweave.policy.PolicySnapshot;
 import io.github.libxposed.api.*;
 import java.lang.reflect.*;
 import java.util.*;

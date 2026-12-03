@@ -46,10 +46,10 @@ if [ -z "${ANDROID_JAR:-}" ] || [ ! -f "$ANDROID_JAR" ]; then
 fi
 
 JSON_JAR=tests/lib/android-json-0.0.20131108.vaadin1.jar
-POLICY=app/src/main/java/io/github/focusweave/policy
-HOOK=app/src/main/java/io/github/focusweave/hook
-REL_TELEMETRY=app/src/release/java/io/github/focusweave/hook/FocusTelemetry.java
-DBG_TELEMETRY=app/src/debug/java/io/github/focusweave/hook/FocusTelemetry.java
+POLICY=app/src/main/java/io/github/skydomainedge/focusweave/policy
+HOOK=app/src/main/java/io/github/skydomainedge/focusweave/hook
+REL_TELEMETRY=app/src/release/java/io/github/skydomainedge/focusweave/hook/FocusTelemetry.java
+DBG_TELEMETRY=app/src/debug/java/io/github/skydomainedge/focusweave/hook/FocusTelemetry.java
 
 # Refresh only this test run's class outputs; never reuse stale classfiles.
 rm -rf tests/out/production tests/out/debug-production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/telemetry tests/out/ui
@@ -67,7 +67,7 @@ printf 'PASS production javac (release no-op & debug telemetry backend sources)\
 
 printf '\n== Pure JDK engine ==\n'
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -d tests/out/pure "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$POLICY/JsonSyntax.java" tests/PolicyTest.java
-java -cp tests/out/pure io.github.focusweave.policy.PolicyTest
+java -cp tests/out/pure io.github.skydomainedge.focusweave.policy.PolicyTest
 
 printf '\n== Strict wire codec (Android-derived test org.json jar) ==\n'
 "$PYTHON" - <<'PY'
@@ -77,27 +77,27 @@ assert hashlib.sha256(p.read_bytes()).hexdigest() == 'dfb7bae2f404cfe0b72b4d2394
 print('tests/lib/android-json-0.0.20131108.vaadin1.jar: OK')
 PY
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -cp "$JSON_JAR" -d tests/out/codec "$POLICY"/*.java tests/CodecTest.java
-java -cp "tests/out/codec${CP_SEP}${JSON_JAR}" io.github.focusweave.policy.CodecTest
+java -cp "tests/out/codec${CP_SEP}${JSON_JAR}" io.github.skydomainedge.focusweave.policy.CodecTest
 
 printf '\n== Simulated hook chain and installation rollback ==\n'
 # Test double replaces ONLY PolicyRuntime; production PolicyRuntime is tested directly in the next stage.
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/hooks $(find tests/fixtures -name '*.java') "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$HOOK/FocusAccess.java" "$HOOK/FocusModule.java" "$HOOK/FinalDiagnostics.java" "$REL_TELEMETRY" tests/HookFlowTest.java tests/DiagnosticsTest.java
-java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.HookFlowTest
-java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.DiagnosticsTest
+java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.skydomainedge.focusweave.hook.HookFlowTest
+java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.skydomainedge.focusweave.hook.DiagnosticsTest
 
 printf '\n== Production PolicyRuntime state machine ==\n'
 # Place test org.json ahead of android.jar so production ConfigCodec runs real JSON parsing on JVM.
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${JSON_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/runtime "$POLICY"/*.java "$HOOK/FinalDiagnostics.java" "$HOOK/PolicyRuntime.java" "$REL_TELEMETRY" tests/PolicyRuntimeTest.java
-java -cp "tests/out/runtime${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.PolicyRuntimeTest
+java -cp "tests/out/runtime${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.skydomainedge.focusweave.hook.PolicyRuntimeTest
 
 printf '\n== Debug P0 telemetry JSONL encoder & bounded non-blocking queue ==\n'
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${JSON_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/telemetry "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$DBG_TELEMETRY" tests/FocusTelemetryTest.java
-java -cp "tests/out/telemetry${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.FocusTelemetryTest
+java -cp "tests/out/telemetry${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.skydomainedge.focusweave.hook.FocusTelemetryTest
 
 printf '\n== UI source-selection and route-motion transitions ==\n'
-javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -d tests/out/ui app/src/main/java/io/github/focusweave/ui/SourceSelection.java app/src/main/java/io/github/focusweave/ui/RouteMotion.java tests/SourceSelectionTest.java tests/RouteMotionTest.java
-java -cp tests/out/ui io.github.focusweave.ui.SourceSelectionTest
-java -cp tests/out/ui io.github.focusweave.ui.RouteMotionTest
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -d tests/out/ui app/src/main/java/io/github/skydomainedge/focusweave/ui/SourceSelection.java app/src/main/java/io/github/skydomainedge/focusweave/ui/RouteMotion.java tests/SourceSelectionTest.java tests/RouteMotionTest.java
+java -cp tests/out/ui io.github.skydomainedge.focusweave.ui.SourceSelectionTest
+java -cp tests/out/ui io.github.skydomainedge.focusweave.ui.RouteMotionTest
 
 printf '\n== Offline AOSP release source checks ==\n'
 "$PYTHON" tests/verify-aosp.py

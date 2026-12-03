@@ -5,7 +5,7 @@ import re
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'app/src/main/java/io/github/focusweave'
+SRC = ROOT / 'app/src/main/java/io/github/skydomainedge/focusweave'
 RES = ROOT / 'app/src/main/res'
 XPOSED_META = ROOT / 'app/src/main/resources/META-INF/xposed'
 checks = 0
@@ -38,7 +38,7 @@ all_prod_paths = sorted(list(SRC.rglob('*.java')) + list(SRC.rglob('*.kt')))
 all_prod = '\n'.join(read_utf8(p) for p in all_prod_paths)
 
 # Core Modern Xposed API 102 and safety-line invariants (replaces legacy byte-for-byte preview.4 hash freeze).
-check(read_utf8(XPOSED_META / 'java_init.list').strip() == 'io.github.focusweave.hook.FocusModule',
+check(read_utf8(XPOSED_META / 'java_init.list').strip() == 'io.github.skydomainedge.focusweave.hook.FocusModule',
       'xposed java_init.list entry class invariant')
 check(read_utf8(XPOSED_META / 'scope.list').strip() == 'system',
       'xposed scope.list pinned to system')
@@ -75,15 +75,15 @@ for forbidden in ('runningTargets', 'ProcessBuilder', 'Runtime.getRuntime', 'ACT
     check(forbidden not in all_ui + all_data, 'no diagnostic/permission expansion: ' + forbidden)
 
 # Verify Release compile-time no-op telemetry stubs remain strictly inert and free of Debug code.
-rel_hook_telemetry = read_utf8(ROOT / 'app/src/release/java/io/github/focusweave/hook/FocusTelemetry.java')
-rel_ui_telemetry = read_utf8(ROOT / 'app/src/release/java/io/github/focusweave/ui/debug/DebugTelemetryBridge.kt')
+rel_hook_telemetry = read_utf8(ROOT / 'app/src/release/java/io/github/skydomainedge/focusweave/hook/FocusTelemetry.java')
+rel_ui_telemetry = read_utf8(ROOT / 'app/src/release/java/io/github/skydomainedge/focusweave/ui/debug/DebugTelemetryBridge.kt')
 check('static final boolean ENABLED = false;' in rel_hook_telemetry, 'release FocusTelemetry compile-time disabled')
 for forbidden in ('FocusWeaveP0', 'FW_P0_V1', 'FocusWeave-p0log', 'ArrayBlockingQueue', 'Log.d'):
     check(forbidden not in rel_hook_telemetry, 'release FocusTelemetry stub has no telemetry logic: ' + forbidden)
 check('const val DEBUG_TELEMETRY_UI_ENABLED = false' in rel_ui_telemetry, 'release DebugTelemetryBridge compile-time disabled')
 for forbidden in ('FocusWeaveP0', 'FW_P0_V1', 'ClipboardManager', 'collect_p0_log'):
     check(forbidden not in rel_ui_telemetry, 'release DebugTelemetryBridge stub has no telemetry UI: ' + forbidden)
-dbg_ui_telemetry = read_utf8(ROOT / 'app/src/debug/java/io/github/focusweave/ui/debug/DebugTelemetryBridge.kt')
+dbg_ui_telemetry = read_utf8(ROOT / 'app/src/debug/java/io/github/skydomainedge/focusweave/ui/debug/DebugTelemetryBridge.kt')
 for forbidden in ('runningTargets', 'ProcessBuilder', 'Runtime.getRuntime', 'ACTION_SEND'):
     check(forbidden not in dbg_ui_telemetry, 'debug telemetry UI has no shell/share/permission expansion: ' + forbidden)
 

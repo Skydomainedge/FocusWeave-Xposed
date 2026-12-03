@@ -18,13 +18,12 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 
 [简体中文](./README.md) · **English**
 
-[![CI](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave?color=0ea5e9)](https://github.com/Skydomainedge/FocusWeave/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![CI](https://github.com/Skydomainedge/FocusWeave-Xposed/actions/workflows/ci.yml/badge.svg)](https://github.com/Skydomainedge/FocusWeave-Xposed/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave-Xposed?color=0ea5e9)](https://github.com/Skydomainedge/FocusWeave-Xposed/releases/latest)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
 [![Xposed](https://img.shields.io/badge/Xposed-Modern%20API%20102-6366f1.svg)](#architecture)
 [![Android](https://img.shields.io/badge/Android-API%2032%E2%80%9336%20%2837%20Exp%29-3ddc84.svg)](#compatibility-status)
 [![UI](https://img.shields.io/badge/UI-Compose%20M3E-f59e0b.svg)](./docs/en/UI_ARCHITECTURE.md)
-[![Based On](https://img.shields.io/badge/Based%20On-auag0%2FDisableAudioFocus-64748b.svg)](https://github.com/auag0/DisableAudioFocus)
 [![AI Collaboration](https://img.shields.io/badge/Vibe%20Coding-Eta%20%2B%20gpt--6.1--sol%20%E2%86%92%20Antigravity%20%2B%20Gemini%204%20Neon%20%28XHigh%29-8b5cf6.svg)](#ai-collaboration)
 
 [Interface Preview](#showcase) · [Features](#features) · [Support & Status](#compatibility-status) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Build & Test](#build-from-source) · [Roadmap](#roadmap) · [Docs](#documentation) · [AI Collaboration](#ai-collaboration) · [License](#attribution-license)
@@ -34,12 +33,12 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 ---
 
 > [!NOTE]
-> **Upstream Attribution & Rewrite Notice (MIT License)**  
-> **FocusWeave** inherits its problem space and original MIT copyright attribution from [`auag0/DisableAudioFocus`](https://github.com/auag0/DisableAudioFocus) (baseline commit `66a2f4078d89816f15319a49c06813cb09ea9af8`), but is a ground-up rewrite under a new package (`io.github.focusweave`). Instead of globally short-circuiting `requestAudioFocus` to return `AUDIOFOCUS_REQUEST_GRANTED`, FocusWeave arbitrates per-pair focus loss on `FocusRequester`.
+> **Independent Original Project & License (GNU GPLv3 · `io.github.skydomainedge.focusweave`)**  
+> **FocusWeave** is a standalone, ground-up Android audio focus orchestrator published under personal package **`io.github.skydomainedge.focusweave`** and the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)** (`Copyright (C) 2026 Skydomainedge`). Rather than globally short-circuiting `requestAudioFocus` to return `AUDIOFOCUS_REQUEST_GRANTED`, FocusWeave arbitrates per-pair focus loss on `FocusRequester`.
 
 > [!IMPORTANT]
 > **Maintainer Note & AI Collaboration Chain (Vibe Coding)**  
-> This project originated from the maintainer's **Vibe Coding learning and engineering practice** and is not a commercially certified audio product. Core engineering and the initial `v2.0.0` release (`preview.1`–`v2.0.0`) were assisted by the **Eta Agent platform + `gpt-6.1-sol`**; starting with **`v2.0.1`**, project auditing, runtime/client hardening, cloud-signed CI/CD, bilingual documentation overhaul, and ongoing iterations have been **handed over to Google Antigravity + Gemini 4 Neon (XHigh)**. AI assistance, static checks, and passing tests never substitute for independent security review and physical device testing. **The latest formal release is `v2.0.1` (`versionCode 20009`)—rules are off by default; enable selectively and keep a rollback path.**
+> This project originated from the maintainer's **Vibe Coding learning and engineering practice** and is not a commercially certified audio product. Core engineering and the initial `v2.0.0` release (`preview.1`–`v2.0.0`) were assisted by the **Eta Agent platform + `gpt-6.1-sol`**; starting with **`v2.0.1`**, project auditing, runtime/client hardening, cloud-signed CI/CD, bilingual documentation overhaul, standalone repository migration, and ongoing iterations have been **handed over to Google Antigravity + Gemini 4 Neon (XHigh)**. AI assistance, static checks, and passing tests never substitute for independent security review and physical device testing. **The latest formal release is `v2.1.0` (`versionCode 20100`, package `io.github.skydomainedge.focusweave`)—rules are off by default; enable selectively and keep a rollback path.**
 
 <a id="showcase"></a>
 ## Interface Preview
@@ -86,7 +85,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 | Target Range | Code Profile / Gate | Static Verification | Physical Device Status |
 | --- | --- | --- | --- |
 | **Android 12L–14 (API 32–34)** | `API32_34_STABLE_LOSS`, master switch + valid rules | Offline AOSP source assertions pass | Untested |
-| **Android 15–16 (API 35–36)** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`, keeps top/FGS chain | Offline AOSP loss & eligibility assertions pass | Limited `preview.3` API 36 single-device log evidence (Spotify / Bilibili ordinary `GAIN`); **probe-free `v2.0.1` and full matrix pending independent regression** (Debug P0 telemetry & host oracle tools available) |
+| **Android 15–16 (API 35–36)** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`, keeps top/FGS chain | Offline AOSP loss & eligibility assertions pass | Limited `preview.3` API 36 single-device log evidence (Spotify / Bilibili ordinary `GAIN`); **probe-free `v2.1.0` and full matrix pending independent regression** (Debug P0 telemetry & host oracle tools available) |
 | **Android 17 (API 37)** | `API37_EXPERIMENTAL_UNVERIFIED`, **passthrough by default**; requires explicit `experimental37` opt-in + full contract match | No local AOSP release source baseline | Untested (not claimed stable) |
 | **DSP Coexistence / Safety Paths / ARMv7a / UI** | Zero audio-layer intrusion; standalone dual-ABI builds | Static audit + zero-telemetry Release DEX gate + 1109 contracts + JVM unit tests | Full physical-device acceptance still pending (see [Compatibility Matrix](./docs/en/COMPATIBILITY.md)) |
 
@@ -155,7 +154,7 @@ flowchart TB
 
 ### Download a Standalone APK (Pick One)
 
-Download one APK matching your system's supported app ABI from [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) (each release includes `SHA256SUMS` and `build-receipt.json` verification receipts):
+Download one APK matching your system's supported app ABI from [GitHub Releases](https://github.com/Skydomainedge/FocusWeave-Xposed/releases) (each release includes `SHA256SUMS` and `build-receipt.json` verification receipts):
 
 | File Suffix | Target Platform | Notes |
 | --- | --- | --- |
@@ -163,11 +162,11 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 | `armeabi-v7a.apk` | Android supporting 32-bit ARM apps | Match supported app ABI, not just CPU spec |
 
 > [!TIP]
-> Both APKs share the exact same package name, version, and signing certificate—**install either one, never both** (supports same-signature in-place upgrade from `v2.0.0`; they are standalone builds, not split-install bundles). No `x86` / `x86_64` APK is included.
+> Both APKs share the exact same package name (`io.github.skydomainedge.focusweave`), version, and signing certificate—**install either one, never both** (standalone builds, not split-install bundles). No `x86` / `x86_64` APK is included. If migrating from `v2.0.x` (`io.github.focusweave`), uninstall the older package first before installing `v2.1.0`.
 
 ### Four-Step Setup
 
-1. **Install & enable**: Install the APK and enable **FocusWeave** in an LSPosed manager supporting **Modern API 102** (do **not** run legacy global DisableAudioFocus alongside it).
+1. **Install & enable**: Install the APK and enable **FocusWeave** in an LSPosed manager supporting **Modern API 102** (do **not** run legacy global focus-bypass modules alongside it).
 2. **Select the right scope & reboot**: Check **`system` (`system_server`)**—**not `android`**, and do not check individual media apps. Save and **reboot manually**.
 3. **Configure rules**: Open FocusWeave → **Apps** → configure incoming protection, ducking, and sources for your player (or enable outgoing courtesy on an interrupting app) → turn on the per-app switch → return to **Overview** and enable **Local rule control**.
 4. **Verify real playback**: Confirm the submission status in Overview, check LSPosed logs (`Hooks installed` on clean load), and verify with actual playback transitions. For recipes and troubleshooting, see [User Guide](./docs/en/USER_GUIDE.md).
@@ -239,8 +238,9 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
   - Zero-flicker `PolicyRuntime` 30s periodic refresh, boot-time `ServiceManager` readiness check + exponential backoff, per-rule identity isolation, and production `PolicyRuntimeTest`;
   - Shared-UID source blocking, O(N) scan, package-event-evicted `AppIconCache` LRU, 48-entry bounded `AppMemoriesSaver`, unified wide margins, localized `Models.kt` validation errors, and pure JVM Kotlin/JUnit client test suite;
   - Compile-time isolated Debug-only P0 telemetry & host oracle toolchain (with strict Release zero-leakage DEX verification), 1:1 `docs/zh/` & `docs/en/` mirrors, bilingual dual-theme README showcase visuals, and the formal **`v2.0.1`** release.
+- [x] **Standalone Repo Migration, Personal Namespace & GPLv3 (`v2.1.0`)**: Detached cleanly from legacy fork into standalone `Skydomainedge/FocusWeave-Xposed`, renamed package to `io.github.skydomainedge.focusweave` (directly compliant with `Xposed-Modules-Repo` auto-verification), adopted standard `GNU GPLv3 (GPL-3.0-or-later)` with SPDX headers across all sources, and refreshed dual-theme visuals.
 - [ ] **Upcoming Priorities (see [`docs/en/ROADMAP.md`](./docs/en/ROADMAP.md))**:
-  - **P0 Physical-Device Regression**: Probe-free `v2.0.1` audible & cold-boot testing (with optional Debug P0 collector/oracle), gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation.
+  - **P0 Physical-Device Regression**: Probe-free `v2.1.0` audible & cold-boot testing (with optional Debug P0 collector/oracle), gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation.
 
 ---
 
@@ -259,7 +259,7 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 | [Debug P0 Telemetry Guide](./docs/en/DEBUG_TELEMETRY.md) | Testers / Devs | Compile-time isolated Debug telemetry, `FW_P0_V1` schema, and host oracle tools |
 | [Development & Release Guide](./docs/en/DEVELOPMENT.md) | Contributors | Toolchain baseline, local build/test commands, CI gates, and cloud-signing releases |
 | [Roadmap](./docs/en/ROADMAP.md) | Everyone | Completed milestones and P0–P3 engineering priorities |
-| [Changelog (ZH)](./CHANGELOG.md) | Everyone | `v2.0.1`, `v2.0.0` and milestone history (linking [v2.0.1](./docs/releases/v2.0.1.md) / [v2.0.0](./docs/releases/v2.0.0.md) Release Notes) |
+| [Changelog (ZH)](./CHANGELOG.md) | Everyone | `v2.1.0`, `v2.0.1`, `v2.0.0` history (linking [v2.1.0](./docs/releases/v2.1.0.md) / [v2.0.1](./docs/releases/v2.0.1.md) / [v2.0.0](./docs/releases/v2.0.0.md) Release Notes) |
 | [Historical Archive (ZH)](./docs/archive/README.md) | Audit / Provenance | Preserved `preview.3`–`preview.8` and `v2.0.0` process records |
 
 ---
@@ -270,7 +270,7 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 - **Vibe Coding Origin & Maintainer Responsibility**: FocusWeave began as part of the maintainer's **Vibe Coding learning journey** into Android audio focus internals, Modern Xposed (API 102), and Jetpack Compose M3E engineering. The maintainer defines goals, reviews trade-offs, and bears full responsibility for releases and maintenance.
 - **Multi-Agent Collaboration Handover Chain**:
   - **Phase A · Core Engineering & `v2.0.0` Release (`preview.1` → `v2.0.0`)**: Source research, implementation, testing, analysis, and release preparation were assisted by the **Eta Agent platform** on Android using the **`gpt-6.1-sol`** provider model configuration (not inferring a specific backend deployment version). `v2.0.0` APKs were compiled inside an **Eta Debian chroot** on ARM64 Android (with select x86_64 Android build tools wrapped via QEMU—a build-host detail only, not a runtime dependency).
-  - **Phase B · Project Audit, Engineering Hardening & `v2.0.1+` Evolution (`v2.0.1` onward)**: Comprehensive codebase auditing, runtime and client hardening, GitHub Actions cloud-signed CI/CD, Debug P0 telemetry tooling, 1:1 bilingual documentation separation, dual-theme README visual showcase, and the `v2.0.1` release have been carried out by **Google Antigravity + Gemini 4 Neon (XHigh)**.
+  - **Phase B · Project Audit, Engineering Hardening & `v2.0.1+` Evolution (`v2.0.1` onward)**: Comprehensive codebase auditing, runtime and client hardening, GitHub Actions cloud-signed CI/CD, Debug P0 telemetry tooling, 1:1 bilingual documentation separation, dual-theme README visual showcase, and standalone migration (`FocusWeave-Xposed` / `io.github.skydomainedge.focusweave` / `GPLv3` / `v2.1.0`) have been carried out by **Google Antigravity + Gemini 4 Neon (XHigh)**.
 - **Engineering Guardrails & Honest Boundaries**: To counter the inherent limits of manual and AI-assisted development, the repository maintains pure JDK backend/codec/hook/`PolicyRuntime` unit & fuzz tests, client JVM Kotlin/JUnit tests, offline AOSP API 32–36 source assertions, UI/i18n/doc-link checks, and strict Release zero-telemetry DEX + 16 KB alignment verification. Still, **AI assistance, passing static checks, and documentation never replace independent security audits and physical-device verification**.
 
 ---
@@ -278,17 +278,32 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 <a id="contributing"></a>
 ## Contributing
 
-- **Filing Issues**: Open a [GitHub Issue](https://github.com/Skydomainedge/FocusWeave/issues) with your Android / ROM version, LSPosed and API version, package names, rule settings, reproduction steps, and expected vs. actual results. Scrub logs before sharing—**never post tokens, private keys, signing files, track titles, or media URLs**.
+- **Filing Issues**: Open a [GitHub Issue](https://github.com/Skydomainedge/FocusWeave-Xposed/issues) with your Android / ROM version, LSPosed and API version, package names, rule settings, reproduction steps, and expected vs. actual results. Scrub logs before sharing—**never post tokens, private keys, signing files, track titles, or media URLs**.
 - **Pull Requests**: Small, focused PRs are welcome; keep UI, focus-policy, and permission/build changes separate. Report source/JDK tests, static APK verification, and real-device results independently without conflating layers.
 
 ---
 
 <a id="attribution-license"></a>
-## Attribution & License
+## Credits & License
 
-### Upstream & Open-Source Credits
-- Thanks to [**auag0**](https://github.com/auag0) for creating [`DisableAudioFocus`](https://github.com/auag0/DisableAudioFocus) (baseline commit `66a2f4078d89816f15319a49c06813cb09ea9af8`); original author attribution and MIT License terms are preserved.
+### Open-Source Credits
 - Thanks to [`libxposed`](https://github.com/libxposed) (API / Service / Interface 102.0.0) and Google AndroidX / Jetpack Compose Material 3. See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for full provenance and checksums.
 
-### License
-This project is licensed under the **MIT License**—see [LICENSE](./LICENSE). Third-party dependencies and `tests/aosp/` reference snapshots follow their respective upstream licenses.
+### License (GNU GPLv3)
+
+```text
+FocusWeave — Per-App Android Audio Focus Orchestrator
+Copyright (C) 2026 Skydomainedge
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+```
+
+This project is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**—see [LICENSE](./LICENSE). Third-party dependencies (Apache-2.0) and `tests/aosp/` reference snapshots follow their respective upstream licenses.

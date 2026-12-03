@@ -8,6 +8,17 @@
 
 ---
 
+## [v2.1.0] - 2026-12-03
+
+> 详细发布说明见 [`docs/releases/v2.1.0.md`](docs/releases/v2.1.0.md)（`versionCode 20100`）。
+
+### Standalone Repository, Package Namespace & GPLv3 License
+- **独立自立仓库迁移（`Skydomainedge/FocusWeave-Xposed`）**：鉴于全部代码均为从零原创重写，彻底脱离历史 Fork 关系与无关提交历史，建立独立仓库并保留 FocusWeave 自身演进记录；同步迁移 [`.github/workflows/release.yml`](.github/workflows/release.yml) 与全仓文档链接。
+- **Breaking Change · 规范化个人包名**：将 `applicationId`、`namespace`、全量源码目录、ProGuard 规则、Xposed 入口元数据、测试及静态验包工具统一重命名为 **`io.github.skydomainedge.focusweave`**，直接通过 LSPosed 官方模块仓库（`Xposed-Modules-Repo`）自动命名空间审核（旧 `io.github.focusweave` 用户需先卸载再安装）。
+- **GNU GPLv3 开源许可（`GPL-3.0-or-later`）**：确立标准 GNU General Public License v3.0 or later（`Copyright (C) 2026 Skydomainedge`），全部源码文件补齐 SPDX 许可头，更新 [`LICENSE`](LICENSE)、[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 及双语 README 与 Promo Studio 宣传图。
+
+---
+
 ## [v2.0.1] - 2026-12-03
 
 > 详细发布说明见 [`docs/releases/v2.0.1.md`](docs/releases/v2.0.1.md)（`versionCode 20009`）。
@@ -20,17 +31,17 @@
 
 ### Client Hardening & Kotlin JUnit Suite (Phase 4A)
 - **客户端微边界加固**：
-  - 抽离共享有界 LRU 图标缓存 [`AppIconCache.kt`](app/src/main/java/io/github/focusweave/ui/components/AppIconCache.kt) 并在 `FocusRepository` 的 `ACTION_PACKAGE_REPLACED` / `ACTION_PACKAGE_REMOVED` / `ACTION_PACKAGE_ADDED` 广播接收中按包名驱逐且递增版本 epoch，确保应用原地升级（同 UID）更换图标后界面即时刷新且并发旧解码不会回写污染；
+  - 抽离共享有界 LRU 图标缓存 [`AppIconCache.kt`](app/src/main/java/io/github/skydomainedge/focusweave/ui/components/AppIconCache.kt) 并在 `FocusRepository` 的 `ACTION_PACKAGE_REPLACED` / `ACTION_PACKAGE_REMOVED` / `ACTION_PACKAGE_ADDED` 广播接收中按包名驱逐且递增版本 epoch，确保应用原地升级（同 UID）更换图标后界面即时刷新且并发旧解码不会回写污染；
   - 为 `MainActivity.kt` 的 `AppMemoriesSaver` 增加 48 项有界 LRU 上限（访问序淘汰与保存/恢复双重截断），防止长时间连续浏览应用详情导致 `savedInstanceState` 膨胀；
   - 适度清理 [`tests/verify-ui.py`](tests/verify-ui.py) 中与单行代码字面量过度耦合的断言，完整保留 Modern Xposed API 102、权限、状态所有权、无障碍、退场隔离与双语资源不变量。
 - **客户端纯 JVM Kotlin/JUnit 单测体系并入 CI**：
-  - 抽离纯 Kotlin 业务规则 [`RepositoryRules.kt`](app/src/main/java/io/github/focusweave/data/RepositoryRules.kt)，新增 `ModelsTest.kt`、`FocusRepositoryRulesTest.kt`、`ClientBoundaryTest.kt`（零 Robolectric，复用仓库锁定 `android-json` JAR）；
+  - 抽离纯 Kotlin 业务规则 [`RepositoryRules.kt`](app/src/main/java/io/github/skydomainedge/focusweave/data/RepositoryRules.kt)，新增 `ModelsTest.kt`、`FocusRepositoryRulesTest.kt`、`ClientBoundaryTest.kt`（零 Robolectric，复用仓库锁定 `android-json` JAR）；
   - 将 `:app:testDebugUnitTest` 正式接入 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 与 [`.github/workflows/release.yml`](.github/workflows/release.yml) 门禁。
 
 ### Debug-Only P0 On-Device Telemetry & Host Analysis Toolchain (Phase 4B)
 - **严格编译期隔离的 Debug P0 遥测实现**：
-  - 按 `src/release`（`static final boolean ENABLED = false` 空桩 + `proguard-rules.pro` 精准裁剪，Release DEX 零类/零字符串残留）与 `src/debug`（容量 512 非阻塞 `ArrayBlockingQueue` + 最低优先级守护线程 `FocusWeave-p0log` 异步输出 `FW_P0_V1` JSONL 至 `FocusWeaveP0`）落地 [`FocusTelemetry.java`](app/src/debug/java/io/github/focusweave/hook/FocusTelemetry.java)，被动只读观测 `HOOK_INSTALL`、`BOOT_READINESS`、`POLICY_REFRESH`、`RULE_ISOLATED`、`FOCUS_EVAL`、`CALLBACK_INNER`、`DISARM` 七类白名单事件；
-  - 新增仅在 Debug 变体编译存在的 [`DebugTelemetryBridge.kt`](app/src/debug/java/io/github/focusweave/ui/debug/DebugTelemetryBridge.kt) 及双语 Debug 字符串资源，在概览页底部提供默认折叠的只读应用侧状态/事件环形缓冲预览与剪贴板一键复制（零新增权限、零 `ProcessBuilder`/`ACTION_SEND`），并补齐 `FocusTelemetryTest.java` 与 `DebugClientLogTest.kt`。
+  - 按 `src/release`（`static final boolean ENABLED = false` 空桩 + `proguard-rules.pro` 精准裁剪，Release DEX 零类/零字符串残留）与 `src/debug`（容量 512 非阻塞 `ArrayBlockingQueue` + 最低优先级守护线程 `FocusWeave-p0log` 异步输出 `FW_P0_V1` JSONL 至 `FocusWeaveP0`）落地 [`FocusTelemetry.java`](app/src/debug/java/io/github/skydomainedge/focusweave/hook/FocusTelemetry.java)，被动只读观测 `HOOK_INSTALL`、`BOOT_READINESS`、`POLICY_REFRESH`、`RULE_ISOLATED`、`FOCUS_EVAL`、`CALLBACK_INNER`、`DISARM` 七类白名单事件；
+  - 新增仅在 Debug 变体编译存在的 [`DebugTelemetryBridge.kt`](app/src/debug/java/io/github/skydomainedge/focusweave/ui/debug/DebugTelemetryBridge.kt) 及双语 Debug 字符串资源，在概览页底部提供默认折叠的只读应用侧状态/事件环形缓冲预览与剪贴板一键复制（零新增权限、零 `ProcessBuilder`/`ACTION_SEND`），并补齐 `FocusTelemetryTest.java` 与 `DebugClientLogTest.kt`。
 - **Release 零泄漏硬门禁与主机 P0 对账工具链**：
   - 升级 [`tools/verify_apk.py`](tools/verify_apk.py)：默认严格模式强制拦截 Release APK 中任何 `FocusTelemetry`、`ui/debug/`、`FocusWeaveP0`、`FW_P0_V1`、`FocusWeave-p0log` 残留并校验编译期二进制清单无权限扩张；新增显式 `--allow-debug-telemetry` 仅用于 `ci.yml` 校验 Debug 采集包；
   - 新增零第三方依赖主机采集脚本 [`tools/collect_p0_log.py`](tools/collect_p0_log.py)、离线预言机对账与 `P0-01`~`P0-10` 报告生成器 [`tools/analyze_p0_session.py`](tools/analyze_p0_session.py)、工具自测 [`tests/test_p0_tools.py`](tests/test_p0_tools.py) 及正式操作手册 [`docs/zh/DEBUG_TELEMETRY.md`](docs/zh/DEBUG_TELEMETRY.md)，同步更新 [`docs/zh/DEVELOPMENT.md`](docs/zh/DEVELOPMENT.md)、[`docs/zh/COMPATIBILITY.md`](docs/zh/COMPATIBILITY.md) 与 [`docs/zh/ROADMAP.md`](docs/zh/ROADMAP.md)。
@@ -85,8 +96,3 @@
   - `preview.7`：顶层底栏目的地切换由 Crossfade 升级为无淡入淡出的双向整页横滑；
   - `preview.8`：按系统 Locale 显示单语言应用名（中文「焦点织控」、英文「FocusWeave」），精简重复英文标题后缀。
 
----
-
-## Upstream Baseline
-
-- 概念与初始仓史继承自 [`auag0/DisableAudioFocus`](https://github.com/auag0/DisableAudioFocus)（MIT License，提交 `66a2f4078d89816f15319a49c06813cb09ea9af8`）。

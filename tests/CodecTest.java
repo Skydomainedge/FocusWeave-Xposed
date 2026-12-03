@@ -1,4 +1,4 @@
-package io.github.focusweave.policy;
+package io.github.skydomainedge.focusweave.policy;
 
 import java.util.Random;
 

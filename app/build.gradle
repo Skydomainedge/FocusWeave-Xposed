@@ -18,15 +18,15 @@ if (hasReleaseSigning && !file(signingKeystorePath).isFile()) {
 }
 
 android {
-    namespace = 'io.github.focusweave'
+    namespace = 'io.github.skydomainedge.focusweave'
     compileSdk = 37
     buildToolsVersion = '37.0.0'
     defaultConfig {
-        applicationId = 'io.github.focusweave'
+        applicationId = 'io.github.skydomainedge.focusweave'
         minSdk = 32
         targetSdk = 37
-        versionCode = 20009
-        versionName = '2.0.1'
+        versionCode = 20100
+        versionName = '2.1.0'
     }
     // Standalone ABI APKs: install either arm64-v8a or armeabi-v7a, never both.
     splits {

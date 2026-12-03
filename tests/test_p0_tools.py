@@ -54,7 +54,7 @@ Volume Groups:
 
     # dumpsys package parser
     pkg_dump = """Packages:
-  Package [io.github.focusweave] (1234):
+  Package [io.github.skydomainedge.focusweave] (1234):
     versionCode=20008 minSdk=32 targetSdk=37
     versionName=2.0.0
     pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]

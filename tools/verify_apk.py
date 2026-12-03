@@ -12,11 +12,11 @@ from pathlib import Path
 if sys.flags.optimize:
     raise RuntimeError('APK contract verification requires Python assertions enabled')
 
-ENTRY = 'Lio/github/focusweave/hook/FocusModule;'
+ENTRY = 'Lio/github/skydomainedge/focusweave/hook/FocusModule;'
 
 LEGACY_REMOVED_DESCRIPTORS = (
-    'Lio/github/focusweave/hook/TemporaryProbe',
-    'Lio/github/focusweave/hook/ProbeGuard',
+    'Lio/github/skydomainedge/focusweave/hook/TemporaryProbe',
+    'Lio/github/skydomainedge/focusweave/hook/ProbeGuard',
 )
 LEGACY_REMOVED_TOKENS = (
     b'FocusWeaveProbe',
@@ -26,8 +26,8 @@ LEGACY_REMOVED_TOKENS = (
 )
 
 DEBUG_TELEMETRY_DESCRIPTORS = (
-    'Lio/github/focusweave/hook/FocusTelemetry',
-    'Lio/github/focusweave/ui/debug/',
+    'Lio/github/skydomainedge/focusweave/hook/FocusTelemetry',
+    'Lio/github/skydomainedge/focusweave/ui/debug/',
 )
 DEBUG_TELEMETRY_TOKENS = (
     b'FocusWeaveP0',
@@ -130,7 +130,7 @@ def verify(path, allow_debug_telemetry=False):
         assert not any(n.startswith('/') or '..' in Path(n).parts for n in names)
         verify_manifest_permissions(z.read('AndroidManifest.xml'))
         expected = {
-            'META-INF/xposed/java_init.list': 'io.github.focusweave.hook.FocusModule',
+            'META-INF/xposed/java_init.list': 'io.github.skydomainedge.focusweave.hook.FocusModule',
             'META-INF/xposed/scope.list': 'system',
         }
         for n, value in expected.items():
@@ -166,10 +166,10 @@ def verify(path, allow_debug_telemetry=False):
             assert not any(token in n for token in ('TemporaryProbe', 'ProbeGuard')), 'temporary file remains'
 
         if allow_debug_telemetry:
-            assert any(x[0] == 'Lio/github/focusweave/hook/FocusTelemetry;' for x in rows), (
+            assert any(x[0] == 'Lio/github/skydomainedge/focusweave/hook/FocusTelemetry;' for x in rows), (
                 'expected Debug FocusTelemetry class missing'
             )
-            assert any(x[0] == 'Lio/github/focusweave/ui/debug/DebugClientLog;' for x in rows), (
+            assert any(x[0] == 'Lio/github/skydomainedge/focusweave/ui/debug/DebugClientLog;' for x in rows), (
                 'expected DebugClientLog class missing'
             )
             all_dex = b''.join(blob for _, blob in dex_blobs)

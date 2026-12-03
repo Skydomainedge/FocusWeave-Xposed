@@ -11,7 +11,7 @@
 
 ### 1.1 选择正确的独立安装包
 
-从 [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) 下载对应设备应用 ABI 的单个 APK：
+从 [GitHub Releases](https://github.com/Skydomainedge/FocusWeave-Xposed/releases) 下载对应设备应用 ABI 的单个 APK：
 
 | 安装包后缀 | 适用设备 | 说明 |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 | `FocusWeave-v2.0.0-armeabi-v7a.apk` | 仅支持或运行 32 位 ARM 应用的设备 | 按系统实际支持的应用 ABI 选择，不只看 CPU 架构 |
 
 > [!IMPORTANT]
-> 两个 APK 拥有相同的包名（`io.github.focusweave`）、版本号和签名，**任选其一安装即可**，不是需要同时安装的 Split APK 组合。本版本不包含 `x86` / `x86_64` 架构包。
+> 两个 APK 拥有相同的包名（`io.github.skydomainedge.focusweave`）、版本号和签名，**任选其一安装即可**，不是需要同时安装的 Split APK 组合。本版本不包含 `x86` / `x86_64` 架构包。
 
 ### 1.2 启用模块与作用域配置
 

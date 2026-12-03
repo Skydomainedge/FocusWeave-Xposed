@@ -1,7 +1,7 @@
-package io.github.focusweave.hook;
+package io.github.skydomainedge.focusweave.hook;
 
-import io.github.focusweave.policy.FocusPolicy;
-import io.github.focusweave.policy.PolicySnapshot;
+import io.github.skydomainedge.focusweave.policy.FocusPolicy;
+import io.github.skydomainedge.focusweave.policy.PolicySnapshot;
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Collections;
