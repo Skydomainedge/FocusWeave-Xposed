@@ -1,3 +1,6 @@
+> [!NOTE]
+> **历史归档文件**（原 `docs/UI_BROWNFIELD_CONTRACT.md`）：`preview.5` 编码前内部冻结合同。当前现行 UI 架构规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+
 # FocusWeave UI brownfield reconstruction contract
 
 Mode B Brownfield with explicit full UI redesign. Frozen root MaterialExpressiveTheme, repository singleton and immediate-save semantics; root route owns page:Int / selected:String? / sources:Boolean and normal BackHandler sequence. No Nav library/Gradle/SDK/permissions/backend/scope/schema/UID rules changes. Existing source backed up before changes. UI modifications allowed throughout selected MainActivity/content subtree, not audio logic.

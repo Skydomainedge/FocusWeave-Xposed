@@ -1,3 +1,6 @@
+> [!NOTE]
+> **历史归档文件**（原 `docs/UI_TAB_SLIDE_PREVIEW7.md`）：`preview.7` 阶段性底栏横滑增量记录。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+
 # preview.7 · 底栏目的地对应整页横滑
 
 用户实机反馈preview.6底栏切页更像卡片闪烁。复核确认旧代码将TAB分支落入crossfade，确实没有横向位移。这是原选型未符合本次目标，不归因设备关闭动画。
