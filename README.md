@@ -39,7 +39,7 @@
 
 > [!IMPORTANT]
 > **维护者自述与 AI 协作链路声明（Vibe Coding）**  
-> 本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，并非经过完整产品认证的商业音频方案。项目由 **Eta Agent 平台 + `gpt-6.1-sol`** 完成 `preview.1`–`v2.0.0` 核心研发与构建发布，**现由 Google Antigravity（反重力）Agent 底座 + Gemini 4 Neon (XHigh) 接手**审查、文档体系重构及后续迭代。AI 协助、静态检查或自动化测试通过均不替代独立安全审查与真机验证；**`v2.0.0` 为首个正式 Release，默认规则关闭，请按需启用并保留回退方案。**
+> 本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，并非经过完整产品认证的商业音频方案。项目由 **Eta Agent 平台 + `gpt-6.1-sol`** 完成 `preview.1`–`v2.0.0` 核心研发与首次发布，**自 `v2.0.1` 起由 Google Antigravity（反重力）Agent 底座 + Gemini 4 Neon (XHigh) 接手**全面审查、运行态加固、CI/CD 云端发版、双语文档重构及后续迭代。AI 协助、静态检查或自动化测试通过均不替代独立安全审查与真机验证；**当前最新正式版本为 `v2.0.1`（`versionCode 20009`），默认规则关闭，请按需启用并保留回退方案。**
 
 <a id="showcase"></a>
 ## 界面一览
@@ -69,14 +69,14 @@
   - **主动礼让（`polite` / Outgoing）**：允许指定应用在主动请求普通媒体焦点时礼让其他正在播放的媒体，优先级高于受打断规则且不受来源列表约束。
 - **严苛安全门与身份验证边界**
   - **高优先安全路径强制透传**：电话、VoIP、闹钟、导航、语音内容（`CONTENT_TYPE_SPEECH`）、`GAIN_TRANSIENT_EXCLUSIVE`、焦点锁、`forceDuck`、外部 `AudioPolicy` / AAOS 策略与已失焦/淡出过渡（fade limbo）路径一律交回系统处理；
-  - **身份防伪与严格配置校验**：仅允许 `appId 10000–19999` 的普通应用 UID，排除同 UID、跨用户与共享 UID；远程配置采用 Schema 1 严格 JSON 语法验证，热路径零 I/O，反射契约不匹配即原子回滚或永久 `disarm` 透传；
+  - **身份防伪与严格配置校验**：仅允许 `appId 10000–19999` 的普通应用 UID，排除同 UID、跨用户与共享 UID（来源选择器同步拦截共享 UID）；远程配置采用 Schema 1 严格 JSON 语法验证，热路径零 I/O，单条规则身份失配安全隔离而不牵连其他正常应用，反射契约不匹配即原子回滚或永久 `disarm` 透传；
   - **保留 Android 15+ 焦点请求资格**：不 Hook `requestAudioFocus`，完整保留系统对 `targetSdk >= 35` 应用的顶部 / 前台服务（FGS）请求资格检查。
 - **零侵入 DSP 与音频底层隔离**
   - 不挂载 `/system`、`/vendor`、`/odm` 的 `audio_effects` / `soundfx` / `audio_policy`，不创建或劫持 `AudioEffect`，不修改 PCM、播放器音量、`VolumeShaper` 或媒体流总音量，不重启或终止 `audioserver`；
   - 仅在焦点损失决策点工作，从架构职责上与 ViPER4Android 等软件 DSP 保持隔离（共存实测仍待验证，详见 [DSP 边界](./docs/zh/DSP_COMPATIBILITY.md)）。
 - **Material 3 Expressive 现代客户端界面**
   - 完整采用官方 Jetpack Compose Material 3 `1.5.0`（`MaterialExpressiveTheme` 动态明暗色、宽窄屏底栏/侧栏自适应、动态分组圆角、底栏双向整页横滑与层级视差动效）；
-  - 内置系统动画缩放 `0` 实时监听、退场页输入与 TalkBack 无障碍隔离，以及完整中英双语资源（中文显示「焦点织控」，英文显示「FocusWeave」）。
+  - 内置 O(N) 应用扫描、包更新即时驱逐的有界 LRU 图标缓存与 48 项页面状态 LRU、系统动画缩放 `0` 实时监听、退场页输入与 TalkBack 无障碍隔离，以及完整中英双语资源（中文显示「焦点织控」，英文显示「FocusWeave」）。
 
 ---
 
@@ -86,13 +86,13 @@
 | 目标范围 | 代码 Profile / 策略 | 静态核验 | 当前真机验证状态 |
 | --- | --- | --- | --- |
 | **Android 12L–14（API 32–34）** | `API32_34_STABLE_LOSS`，总开关 + 有效规则 | AOSP 源码契约已离线断言 | 未测 |
-| **Android 15–16（API 35–36）** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，保留 top/FGS 资格链 | AOSP loss 与资格链已断言 | API 36 有 `preview.3` 单机 Spotify/B站普通 `GAIN` 有限日志证据；**`v2.0.0` 无探针包及完整场景待独立回归** |
+| **Android 15–16（API 35–36）** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，保留 top/FGS 资格链 | AOSP loss 与资格链已断言 | API 36 有 `preview.3` 单机 Spotify/B站普通 `GAIN` 有限日志证据；**`v2.0.1` 正式无探针包及完整场景待独立回归**（可借助 Debug P0 采集包开展回归） |
 | **Android 17（API 37）** | `API37_EXPERIMENTAL_UNVERIFIED`，**默认仅透传**，需显式开启 `experimental37` 且契约全匹配 | 暂无发布源码基线（未核验） | 未测（未宣称稳定支持） |
-| **DSP 共存 / 安全场景 / ARMv7a / UI 验收** | 零音频层侵入；独立双 ABI 分发 | 静态审计 + DEX 验包 + 源码契约 | 均未完成实机全量验收（详见 [兼容矩阵](./docs/zh/COMPATIBILITY.md)） |
+| **DSP 共存 / 安全场景 / ARMv7a / UI 验收** | 零音频层侵入；独立双 ABI 分发 | 静态审计 + Release 零遥测 DEX 验包 + 1109 项契约 + JVM 单测 | 均未完成实机全量验收（详见 [兼容矩阵](./docs/zh/COMPATIBILITY.md)） |
 
 > [!WARNING]
 > **已知启动期边界与使用说明**  
-> 1. 在 `v2.0.0`（Android 16 真机）上曾观察到一次开机 `RECEIVER` 注册 `NullPointerException` 并在 ~30 秒后自动恢复；当前代码已完成 `ServiceManager` 就绪检查与 1s→16s 指数退避重试修复并通过 `PolicyRuntimeTest` 单元测试，**跨机冷启动真机复测仍待执行**；  
+> 1. 在 `v2.0.0`（Android 16 真机）上曾观察到一次开机 `RECEIVER` 注册 `NullPointerException` 并在 ~30 秒后自动恢复；**`v2.0.1` 已发布 `ServiceManager` 系统服务就绪探测与 `1s→16s` 有界指数退避重试修复，并由生产 `PolicyRuntimeTest` 单元测试覆盖**，跨机冷启动真机复测仍待执行；  
 > 2. **配置仅作用于后续焦点事件**，不会强行恢复已经暂停或淡出的播放；UI 显示的「已提交至框架」仅表示远程偏好接口 commit 与缓存一致，不代表 `system_server` Hook 接收或真实听感回执。
 
 ---
@@ -100,14 +100,14 @@
 <a id="architecture"></a>
 ## 架构设计与模块分层
 
-项目通过严格的分层隔离，将**零 Android 依赖的纯策略引擎**、**system_server 反射 Hook 层**与**客户端 Compose 配置层**彻底解耦：
+项目通过严格的分层隔离，将**零 Android 依赖的纯策略引擎**、**system_server 反射 Hook 层**与**客户端 Compose 配置层**彻底解耦（P0 调试遥测亦按 `src/debug` 与 `src/release` 编译期彻底隔离，正式 Release APK 零遥测类与零字符串残留）：
 
 ```mermaid
 flowchart TB
     subgraph APP["App 进程（配置与交互面）"]
-        UI["Compose M3E 界面\nMainActivity · OverviewScreens · AppScreens · WeaveComponents"]
+        UI["Compose M3E 界面\nMainActivity · OverviewScreens · AppScreens · WeaveComponents · AppIconCache"]
         PURE_UI["纯 Java UI 逻辑\nRouteMotion · SourceSelection"]
-        REPO["FocusRepository (IO + Mutex)\n本地 focusweave_local · PM 扫描 · XposedService 同步"]
+        REPO["FocusRepository (IO + Mutex) · RepositoryRules\n本地 focusweave_local · O(N) PM 扫描 · 包更新驱逐 · XposedService 同步"]
         UI --> PURE_UI
         UI --> REPO
     end
@@ -119,7 +119,7 @@ flowchart TB
     subgraph SYS["system_server 进程（Hook 与决策面）"]
         HOOK["FocusModule (libxposed API 102)\n双 Hook: handleFocusLossFromGain + frameworkHandleFocusLoss"]
         ACCESS["FocusAccess (严格方法/字段反射契约)"]
-        RUNTIME["PolicyRuntime (单 HandlerThread)\n多用户 PM 校验 · 包/用户广播 · 30s 刷新 / 60s 过期"]
+        RUNTIME["PolicyRuntime (单 HandlerThread)\n开机服务探测退避 · 多用户 PM 校验 · 30s 无闪烁刷新 / 60s 过期"]
         DIAG["FinalDiagnostics (有界限频同步错误日志)"]
         HOOK --> ACCESS
         HOOK --> RUNTIME
@@ -136,11 +136,12 @@ flowchart TB
 
 | 目录 / 模块 | 语言与环境 | 职责边界 |
 | --- | --- | --- |
-| `app/.../policy/` | 纯 Java 17（零 Android 依赖） | `PolicySnapshot`、`JsonSyntax`、`ConfigCodec`、`FocusPolicy` 纯内存决策与安全门 |
-| `app/.../hook/` | Java 17 (`libxposed 102`) | `FocusModule` 双 Hook 协同、`FocusAccess` 精确反射契约、`PolicyRuntime` 后台校验、`FinalDiagnostics` 限频日志 |
-| `app/.../data/` | Kotlin (`Coroutines`) | `Models`（复用 `ConfigCodec` 往返自检）、`FocusRepository` 本地权威存储与远程偏好提交 |
-| `app/.../ui/` | Kotlin (Compose) + 纯 Java | M3E 五页界面、宽窄屏自适应、路由动效拓扑（`RouteMotion`）、来源防误空逻辑（`SourceSelection`） |
-| `tests/` & `tools/` | Java / Python / Shell | 纯 JDK 单测与模糊测试、AOSP API 32–36 离线源码断言、UI 源码/双语契约、APK/DEX 静态验包 |
+| `app/.../policy/` | 纯 Java 17（零 Android 依赖） | `PolicySnapshot`、`JsonSyntax`、`ConfigCodec`、`FocusPolicy` 纯内存决策、安全门与单规则身份失效隔离 |
+| `app/.../hook/` | Java 17 (`libxposed 102`) | `FocusModule` 双 Hook 协同、`FocusAccess` 精确反射契约、`PolicyRuntime` 后台无闪烁刷新与退避、`FinalDiagnostics` 限频日志 |
+| `app/.../data/` | Kotlin (`Coroutines`) | `Models`（结构化 `SnapshotValidationException` 双语校验）、`RepositoryRules` 纯规则与 `FocusRepository` 本地权威存储/远端提交 |
+| `app/.../ui/` | Kotlin (Compose) + 纯 Java | M3E 五页界面、`AppIconCache`（96 项 LRU + 包级驱逐）、48 项有界 `AppMemoriesSaver`、`RouteMotion` 与 `SourceSelection` |
+| `app/src/{debug,release}/` | Java 17 + Kotlin | 编译期变体隔离：`src/debug` 提供 P0 有界异步遥测与只读诊断面板；`src/release` 为常量空桩，经 R8 裁剪实现 DEX 零残留 |
+| `app/src/test/`、`tests/` & `tools/` | Java / Kotlin / Python / Shell | 纯 JDK 后端/运行态/遥测单测、客户端 JVM Kotlin/JUnit 单测、AOSP API 32–36 离线断言、UI/双语/文档契约、严格 DEX 验包与主机 P0 对账工具 |
 
 ---
 
@@ -154,7 +155,7 @@ flowchart TB
 
 ### 下载独立 APK（二选一）
 
-从 [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) 下载匹配设备应用 ABI 的单个安装包（可用同次发布的 `SHA256SUMS` 校验）：
+从 [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) 下载匹配设备应用 ABI 的单个安装包（每次发布附带 `SHA256SUMS` 与 `build-receipt.json` 校验回执）：
 
 | 安装包后缀 | 适用平台 | 说明 |
 | --- | --- | --- |
@@ -162,7 +163,7 @@ flowchart TB
 | `armeabi-v7a.apk` | 支持 32 位 ARM 应用的 Android | 按系统实际支持的应用 ABI 选择，不只看 CPU 型号 |
 
 > [!TIP]
-> 两个 APK 包名、版本和签名完全一致，**任选一个安装即可**，不是需要同时安装的 Split APK 组合。本发布不包含 `x86` / `x86_64`。
+> 两个 APK 包名、版本和签名完全一致，**任选一个安装即可**（支持从 `v2.0.0` 同签名直接覆盖升级），不是需要同时安装的 Split APK 组合。本发布不包含 `x86` / `x86_64`。
 
 ### 四步启用流程
 
@@ -205,18 +206,21 @@ flowchart TB
 | `io.github.libxposed` API / Service | `102.0.0` |
 
 ```sh
-# 1. 构建未签名独立 ABI Release APK 与 Debug Lint（Windows 请用 .\gradlew.bat）
-./gradlew :app:assembleRelease :app:lintDebug
-
-# 2. 纯 JDK 后端/编解码/模拟 Hook/生产 PolicyRuntime/UI 逻辑测试与 AOSP 离线断言（自动探测 ANDROID_HOME 下的 android-37.0）
-sh tests/run-tests.sh
-
-# 3. 源码/双语契约与文档链接检查
+# 1. 静态契约、AOSP 离线断言、P0 主机工具自测与双语文档链接检查
+python3 -E tests/verify-aosp.py
 python3 -E tests/verify-ui.py
+python3 -E tests/test_p0_tools.py
 python3 -E tools/verify_docs.py
 
-# 4. 静态 DEX / 元数据验包（须开启断言，勿加 -O）
+# 2. 纯 JDK 后端/编解码/模拟 Hook/生产 PolicyRuntime/Debug 遥测/UI 逻辑单测（自动探测 ANDROID_HOME 下的 android-37.0）
+sh tests/run-tests.sh
+
+# 3. 客户端 JVM Kotlin/JUnit 单测、未签名双 ABI Release/Debug 构建与 Lint（Windows 请用 .\gradlew.bat）
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
+
+# 4. 静态 DEX / Release 零遥测门禁验包（须开启断言，勿加 -O）
 python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
+python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/*.apk
 ```
 
 `:app:assembleRelease` 在本地未设置签名环境变量时自动输出未签名双 ABI APK；持续集成由 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) 执行四层全量门禁，正式版本通过 [`.github/workflows/release.yml`](./.github/workflows/release.yml) 经 GitHub Secrets 云端临时签名、`apksigner verify` 校验与 16 KB 对齐检查后以 Draft-First 方式发布。
@@ -230,9 +234,13 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - [x] **有限真机日志验证与探针拆除（`preview.3`–`preview.4`）**：Android 16 单机核心路径对照验证、彻底移除临时探针、保留 `FinalDiagnostics` 并建立 `verify_apk.py` DEX 静态验包
 - [x] **Material 3 Expressive 五页重构与动效打磨（`preview.5`–`preview.8`）**：动态明暗色、宽窄屏自适应、动态分组圆角、底栏整页横滑、减动效实时监听、退场隔离与单语言双语命名
 - [x] **首个正式 Release 与文档体系现代化（`v2.0.0`）**：独立 ARM64 / ARMv7a 分发、安全发版流水线、文档单一真相源重构与双语门户建设
-- [x] **工程化基建与运行态稳定性加固（阶段三）**：GitHub Actions 四层 CI 门禁与云端签名发布流水线、`.gitattributes`（LF）、修复 `PolicyRuntime` 30s 周期刷新无闪烁与开机 `RECEIVER` 退避重试、单规则身份安全隔离与生产 `PolicyRuntimeTest`、共享 UID 来源拦截、O(N) 扫描与图标懒加载、宽屏边距统一及 `Models.kt` 校验本地化
+- [x] **运行态加固、客户端单测与 `v2.0.1` 维护发布（阶段三 & 阶段四）**：
+  - GitHub Actions 四层 CI 门禁与云端 Secrets 签名发布流水线、`.gitattributes`（LF）；
+  - 修复 `PolicyRuntime` 30s 周期无闪烁刷新与开机 `RECEIVER` 服务探测/指数退避重试、单规则身份失配安全隔离与生产 `PolicyRuntimeTest`；
+  - 共享 UID 来源拦截、O(N) 扫描、`AppIconCache` 包事件驱逐 LRU、48 项有界 `AppMemoriesSaver`、宽屏边距统一、`Models.kt` 校验双语本地化与客户端纯 JVM Kotlin/JUnit 单测套件；
+  - 编译期隔离的 Debug 专用 P0 遥测与主机预言机对账工具链（Release 经严格零泄漏 DEX 门禁校验）、`docs/zh/` 与 `docs/en/` 1:1 英文文档镜像与双语双主题 README 视觉套件，并正式发布 **`v2.0.1`**。
 - [ ] **下一阶段重点演进（详见 [`docs/zh/ROADMAP.md`](./docs/zh/ROADMAP.md)）**：
-  - **P0 真机回归矩阵**：无探针版本独立听感与冷启动回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测。
+  - **P0 真机回归矩阵**：基于 `v2.0.1` 正式无探针包及 Debug P0 采集工具完成独立听感与冷启动回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测。
 
 ---
 
@@ -251,7 +259,7 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 | [Debug 专用 P0 采集手册](./docs/zh/DEBUG_TELEMETRY.md) | 测试者 / 开发者 | 编译期隔离 Debug 遥测、`FW_P0_V1` Schema 与主机预言机对账工具 |
 | [开发、构建与发布手册](./docs/zh/DEVELOPMENT.md) | 贡献者 / 维护者 | 工具链基线、本地构建/测试命令、CI 门禁与云端签名发版流程 |
 | [演进路线图](./docs/zh/ROADMAP.md) | 全部读者 | 已完成里程碑与 P0–P3 后续优先级规划 |
-| [变更日志](./CHANGELOG.md) | 全部读者 | `v2.0.0` 与历史预览版演进记录（含 [v2.0.0 Release Notes](./docs/releases/v2.0.0.md)） |
+| [变更日志](./CHANGELOG.md) | 全部读者 | `v2.0.1`、`v2.0.0` 与历史预览版演进记录（含 [v2.0.1](./docs/releases/v2.0.1.md) / [v2.0.0](./docs/releases/v2.0.0.md) Release Notes） |
 | [历史过程文档归档](./docs/archive/README.md) | 审计 / 溯源 | `preview.3`–`preview.8` 及 `v2.0.0` 阶段性历史验收与过程回执 |
 
 ---
@@ -262,8 +270,8 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - **Vibe Coding 学习背景与维护责任**：本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，用于探索 Android 音频焦点机制、Modern Xposed（API 102）与 Jetpack Compose M3E 实践。项目由维护者提出目标、审阅架构取舍并承担发布与维护责任。
 - **跨 Agent 协作交接链路**：
   - **阶段 A · 核心研发与 `v2.0.0` 发布（`preview.1` → `v2.0.0`）**：在 Android 设备上通过 **Eta Agent 平台** 协助源码研究、代码实现、测试编写、问题分析与发布准备，主要模型配置为 **`gpt-6.1-sol`**（GPT 6.1 Sol，服务商配置名称，不据此推断具体部署版本）；`v2.0.0` 二进制包在 Android ARM64 设备的 **Eta Debian chroot** 环境完成编译（部分官方 x86_64 Android 工具经 QEMU 包装运行，仅属构建环境，非 APK 运行依赖）。
-  - **阶段 B · 架构审计、文档重构与后续演进（当前起）**：由 **Google Antigravity（反重力）Agent 底座** 搭配 **Gemini 4 Neon (XHigh)** 模型正式接手项目全面审查、文档体系现代化重构及后续版本迭代推进。
-- **质量兜底与诚实边界**：为弥补人工审查与 AI 协作的固有局限，仓库配套了纯 JDK 决策/编解码/模拟 Hook 测试、AOSP API 32–36 离线源码契约、UI 源码与双语资源检查及 DEX 静态验包脚本。但 **AI 协助、静态检查通过或文档声明均不替代独立安全审查与真实设备验证**。
+  - **阶段 B · 架构审计、工程加固与 `v2.0.1+` 演进（`v2.0.1` 起持续）**：由 **Google Antigravity（反重力）Agent 底座** 搭配 **Gemini 4 Neon (XHigh)** 模型接手项目全面审查、运行态/客户端加固、GitHub Actions 云端签名发版流水线、Debug P0 采集工具链、中英分目录文档重构与双语 README 宣传视觉体系建设，并完成 `v2.0.1` 正式发布。
+- **质量兜底与诚实边界**：为弥补人工审查与 AI 协作的固有局限，仓库配套了纯 JDK 决策/编解码/模拟 Hook/生产 `PolicyRuntime` 单测、客户端 JVM Kotlin/JUnit 单测、AOSP API 32–36 离线源码契约、UI/双语/文档链接检查及 Release 零遥测 DEX 与 16 KB 对齐验包门禁。但 **AI 协助、静态检查通过或文档声明均不替代独立安全审查与真实设备验证**。
 
 ---
 

@@ -39,7 +39,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 
 > [!IMPORTANT]
 > **Maintainer Note & AI Collaboration Chain (Vibe Coding)**  
-> This project originated from the maintainer's **Vibe Coding learning and engineering practice** and is not a commercially certified audio product. Core engineering and `v2.0.0` release preparation (`preview.1`–`v2.0.0`) were assisted by the **Eta Agent platform + `gpt-6.1-sol`**; project auditing, documentation modernization, and ongoing iterations have now been **handed over to Google Antigravity + Gemini 4 Neon (XHigh)**. AI assistance, static checks, and passing tests never substitute for independent security review and physical device testing. **`v2.0.0` is the first formal release—rules are off by default; enable selectively and keep a rollback path.**
+> This project originated from the maintainer's **Vibe Coding learning and engineering practice** and is not a commercially certified audio product. Core engineering and the initial `v2.0.0` release (`preview.1`–`v2.0.0`) were assisted by the **Eta Agent platform + `gpt-6.1-sol`**; starting with **`v2.0.1`**, project auditing, runtime/client hardening, cloud-signed CI/CD, bilingual documentation overhaul, and ongoing iterations have been **handed over to Google Antigravity + Gemini 4 Neon (XHigh)**. AI assistance, static checks, and passing tests never substitute for independent security review and physical device testing. **The latest formal release is `v2.0.1` (`versionCode 20009`)—rules are off by default; enable selectively and keep a rollback path.**
 
 <a id="showcase"></a>
 ## Interface Preview
@@ -69,14 +69,14 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
   - **Outgoing courtesy (`polite`)**: Allow a configured app to yield to other playing media whenever it requests ordinary media focus. Outgoing `polite` takes precedence over incoming rules and is not restricted by `sources`.
 - **Strict Safety Gates & Identity Verification**
   - **Safety paths always pass through**: Phone calls, VoIP, alarms, navigation, `CONTENT_TYPE_SPEECH`, `GAIN_TRANSIENT_EXCLUSIVE`, focus locks, `forceDuck`, external `AudioPolicy` / AAOS, and sessions already in loss or fade limbo are always left to Android;
-  - **Anti-spoofing & strict config codec**: Only ordinary app UIDs (`appId 10000–19999`) are eligible; same-UID, cross-user, and shared-UID packages are rejected. Remote configuration uses strict Schema 1 JSON validation, zero hot-path I/O, atomic rollback on install failure, and permanent fail-open `disarm` on runtime contract errors;
+  - **Anti-spoofing & strict config codec**: Only ordinary app UIDs (`appId 10000–19999`) are eligible; same-UID, cross-user, and shared-UID packages are rejected (the source picker also blocks shared-UID additions). Remote configuration uses strict Schema 1 JSON validation, zero hot-path I/O, per-rule identity-mismatch isolation without affecting other valid rules, atomic rollback on install failure, and permanent fail-open `disarm` on runtime contract errors;
   - **Preserves Android 15+ focus eligibility**: `requestAudioFocus` is never hooked, keeping upstream top-app / foreground-service (FGS) eligibility enforcement intact for `targetSdk >= 35` apps.
 - **Zero DSP / Low-Level Audio Intrusion**
   - Never mounts or overlays `audio_effects`, `soundfx`, or `audio_policy`, never creates or hijacks `AudioEffect`, never alters PCM, player volume, `VolumeShaper`, or media stream volume, and never restarts or kills `audioserver`;
   - Architecturally separated from software DSP modules such as ViPER4Android (physical-device coexistence testing is still pending; see [DSP Boundaries](./docs/en/DSP_COMPATIBILITY.md)).
 - **Material 3 Expressive Client UI**
   - Built purely on official Jetpack Compose Material 3 `1.5.0` (`MaterialExpressiveTheme` dynamic light/dark colors, adaptive `NavigationBar` / `NavigationRail`, dynamic grouped corner shapes, reciprocal horizontal tab slide, and hierarchical parallax motion);
-  - Live `ANIMATOR_DURATION_SCALE` reduced-motion observation, inert exit-route input/TalkBack isolation, and complete bilingual resources (English displays **FocusWeave**; Simplified Chinese displays **焦点织控**).
+  - O(N) app scanning, package-event-evicted bounded LRU icon cache (`AppIconCache`) & 48-entry bounded `AppMemoriesSaver`, live `ANIMATOR_DURATION_SCALE` reduced-motion observation, inert exit-route input/TalkBack isolation, and complete bilingual resources (English displays **FocusWeave**; Simplified Chinese displays **焦点织控**).
 
 ---
 
@@ -86,13 +86,13 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 | Target Range | Code Profile / Gate | Static Verification | Physical Device Status |
 | --- | --- | --- | --- |
 | **Android 12L–14 (API 32–34)** | `API32_34_STABLE_LOSS`, master switch + valid rules | Offline AOSP source assertions pass | Untested |
-| **Android 15–16 (API 35–36)** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`, keeps top/FGS chain | Offline AOSP loss & eligibility assertions pass | Limited `preview.3` API 36 single-device log evidence (Spotify / Bilibili ordinary `GAIN`); **probe-free `v2.0.0` and full matrix pending independent regression** |
+| **Android 15–16 (API 35–36)** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`, keeps top/FGS chain | Offline AOSP loss & eligibility assertions pass | Limited `preview.3` API 36 single-device log evidence (Spotify / Bilibili ordinary `GAIN`); **probe-free `v2.0.1` and full matrix pending independent regression** (Debug P0 telemetry & host oracle tools available) |
 | **Android 17 (API 37)** | `API37_EXPERIMENTAL_UNVERIFIED`, **passthrough by default**; requires explicit `experimental37` opt-in + full contract match | No local AOSP release source baseline | Untested (not claimed stable) |
-| **DSP Coexistence / Safety Paths / ARMv7a / UI** | Zero audio-layer intrusion; standalone dual-ABI builds | Static audit + DEX verification + UI contracts | Full physical-device acceptance still pending (see [Compatibility Matrix](./docs/en/COMPATIBILITY.md)) |
+| **DSP Coexistence / Safety Paths / ARMv7a / UI** | Zero audio-layer intrusion; standalone dual-ABI builds | Static audit + zero-telemetry Release DEX gate + 1109 contracts + JVM unit tests | Full physical-device acceptance still pending (see [Compatibility Matrix](./docs/en/COMPATIBILITY.md)) |
 
 > [!WARNING]
 > **Boot-Time Notes & Operational Boundaries**  
-> 1. On `v2.0.0` (Android 16 hardware), one boot-time `RECEIVER` registration `NullPointerException` was observed and recovered after ~30 seconds. The current codebase adds `ServiceManager` readiness checks and bounded exponential backoff (`1s → 16s`) verified by `PolicyRuntimeTest`, while **physical-device cold-boot regression is still pending**.  
+> 1. On `v2.0.0` (Android 16 hardware), one boot-time `RECEIVER` registration `NullPointerException` was observed and recovered after ~30 seconds. **`v2.0.1` ships `ServiceManager` readiness checks and bounded exponential backoff (`1s → 16s`) verified by production `PolicyRuntimeTest`**, while cross-device cold-boot physical regression is still pending.  
 > 2. **Rules affect only subsequent focus events** and never forcibly resume paused or faded playback. "Submitted to the framework" in the UI confirms only remote-preference commit and interface-local cache consistency—not `system_server` receipt or audible output verification.
 
 ---
@@ -100,14 +100,14 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 <a id="architecture"></a>
 ## Architecture & Layer Boundaries
 
-FocusWeave separates its **Android-free pure policy kernel**, **strict `system_server` reflection hook layer**, and **Compose client UI** into clean boundaries:
+FocusWeave separates its **Android-free pure policy kernel**, **strict `system_server` reflection hook layer**, and **Compose client UI** into clean boundaries (P0 debug telemetry is also strictly compile-time isolated between `src/debug` and `src/release`, leaving zero telemetry classes or strings in Release APKs):
 
 ```mermaid
 flowchart TB
     subgraph APP["App Process (Configuration & UI)"]
-        UI["Compose M3E UI\nMainActivity · OverviewScreens · AppScreens · WeaveComponents"]
+        UI["Compose M3E UI\nMainActivity · OverviewScreens · AppScreens · WeaveComponents · AppIconCache"]
         PURE_UI["Pure Java UI Helpers\nRouteMotion · SourceSelection"]
-        REPO["FocusRepository (IO + Mutex)\nLocal focusweave_local · PM Scan · XposedService Sync"]
+        REPO["FocusRepository (IO + Mutex) · RepositoryRules\nLocal focusweave_local · O(N) PM Scan · Pkg Eviction · XposedService Sync"]
         UI --> PURE_UI
         UI --> REPO
     end
@@ -119,7 +119,7 @@ flowchart TB
     subgraph SYS["system_server Process (Hook & Enforcement)"]
         HOOK["FocusModule (libxposed API 102)\nDual Hooks: handleFocusLossFromGain + frameworkHandleFocusLoss"]
         ACCESS["FocusAccess (Strict Method/Field Reflection Contract)"]
-        RUNTIME["PolicyRuntime (Single HandlerThread)\nMulti-User PM Verify · Broadcasts · 30s Refresh / 60s Expiry"]
+        RUNTIME["PolicyRuntime (Single HandlerThread)\nBoot Readiness Backoff · Multi-User PM Verify · 30s Zero-Flicker Refresh / 60s Expiry"]
         DIAG["FinalDiagnostics (Bounded Throttled Sync Failure Sink)"]
         HOOK --> ACCESS
         HOOK --> RUNTIME
@@ -136,11 +136,12 @@ flowchart TB
 
 | Directory / Layer | Language & Runtime | Responsibilities |
 | --- | --- | --- |
-| `app/.../policy/` | Pure Java 17 (zero Android deps) | `PolicySnapshot`, `JsonSyntax`, `ConfigCodec`, and pure in-memory `FocusPolicy` safety gates |
-| `app/.../hook/` | Java 17 (`libxposed 102`) | `FocusModule` dual-hook pairing, `FocusAccess` exact reflection contract, `PolicyRuntime` background verification, `FinalDiagnostics` |
-| `app/.../data/` | Kotlin (`Coroutines`) | `Models` (round-trip validated via `ConfigCodec`) and `FocusRepository` local authority + remote submission |
-| `app/.../ui/` | Kotlin (Compose) + Pure Java | Five-screen M3E UI, adaptive rail/bar, `RouteMotion` topology, and `SourceSelection` safety transitions |
-| `tests/` & `tools/` | Java / Python / Shell | Pure JDK unit & fuzz tests, offline AOSP API 32–36 source assertions, UI/i18n contract checks, static APK/DEX verifier |
+| `app/.../policy/` | Pure Java 17 (zero Android deps) | `PolicySnapshot`, `JsonSyntax`, `ConfigCodec`, and pure in-memory `FocusPolicy` safety gates & per-rule identity isolation |
+| `app/.../hook/` | Java 17 (`libxposed 102`) | `FocusModule` dual-hook pairing, `FocusAccess` exact reflection contract, `PolicyRuntime` zero-flicker refresh & boot backoff, `FinalDiagnostics` |
+| `app/.../data/` | Kotlin (`Coroutines`) | `Models` (localized `SnapshotValidationException`), pure `RepositoryRules`, and `FocusRepository` local authority + remote submission |
+| `app/.../ui/` | Kotlin (Compose) + Pure Java | Five-screen M3E UI, `AppIconCache` (96-entry LRU + package eviction), 48-entry bounded `AppMemoriesSaver`, `RouteMotion` & `SourceSelection` |
+| `app/src/{debug,release}/` | Java 17 + Kotlin | Compile-time variant isolation: `src/debug` provides bounded async P0 telemetry & read-only debug panel; `src/release` uses R8-stripped no-op stubs (zero DEX residue) |
+| `app/src/test/`, `tests/` & `tools/` | Java / Kotlin / Python / Shell | Pure JDK backend/runtime/telemetry tests, client JVM Kotlin/JUnit tests, offline AOSP API 32–36 assertions, UI/i18n/doc contracts, strict DEX verifier & host P0 oracle tools |
 
 ---
 
@@ -154,7 +155,7 @@ flowchart TB
 
 ### Download a Standalone APK (Pick One)
 
-Download one APK matching your system's supported app ABI from [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) (verify with `SHA256SUMS`):
+Download one APK matching your system's supported app ABI from [GitHub Releases](https://github.com/Skydomainedge/FocusWeave/releases) (each release includes `SHA256SUMS` and `build-receipt.json` verification receipts):
 
 | File Suffix | Target Platform | Notes |
 | --- | --- | --- |
@@ -162,7 +163,7 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 | `armeabi-v7a.apk` | Android supporting 32-bit ARM apps | Match supported app ABI, not just CPU spec |
 
 > [!TIP]
-> Both APKs share the exact same package name, version, and signing certificate—**install either one, never both** (they are standalone builds, not split-install bundles). No `x86` / `x86_64` APK is included.
+> Both APKs share the exact same package name, version, and signing certificate—**install either one, never both** (supports same-signature in-place upgrade from `v2.0.0`; they are standalone builds, not split-install bundles). No `x86` / `x86_64` APK is included.
 
 ### Four-Step Setup
 
@@ -205,18 +206,21 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 | `io.github.libxposed` API / Service | `102.0.0` |
 
 ```sh
-# 1. Build unsigned standalone ABI release APKs + debug lint (use .\gradlew.bat on Windows)
-./gradlew :app:assembleRelease :app:lintDebug
-
-# 2. Pure JDK backend/codec/hook/production PolicyRuntime/UI-logic tests + offline AOSP assertions
-sh tests/run-tests.sh
-
-# 3. Static source/i18n contract & documentation link checks
+# 1. Static contracts, offline AOSP assertions, host P0 tool self-tests & bilingual doc-link checks
+python3 -E tests/verify-aosp.py
 python3 -E tests/verify-ui.py
+python3 -E tests/test_p0_tools.py
 python3 -E tools/verify_docs.py
 
-# 4. Static APK / DEX verifier (keep Python assertions enabled; do not pass -O)
+# 2. Pure JDK backend/codec/hook/production PolicyRuntime/Debug telemetry/UI-logic tests (auto-detects android-37.0)
+sh tests/run-tests.sh
+
+# 3. Client JVM Kotlin/JUnit tests, unsigned dual-ABI Debug/Release builds & lint (use .\gradlew.bat on Windows)
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
+
+# 4. Static APK / Release zero-telemetry DEX verifier (keep Python assertions enabled; do not pass -O)
 python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
+python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/*.apk
 ```
 
 `:app:assembleRelease` automatically falls back to unsigned dual-ABI APKs when no signing environment variables are set locally. Continuous verification runs via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), and official releases are built, signed ephemerally from GitHub Secrets, verified with `apksigner verify` + 16 KB `zipalign`, and published draft-first by [`.github/workflows/release.yml`](./.github/workflows/release.yml).
@@ -230,9 +234,13 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - [x] **Limited Device Log Verification & Probe Removal (`preview.3`–`preview.4`)**: Single-device Android 16 core `GAIN` evidence, complete removal of temporary probe code, formal bounded `FinalDiagnostics`, and `tools/verify_apk.py`
 - [x] **Material 3 Expressive Five-Screen UI & Motion (`preview.5`–`preview.8`)**: Dynamic theming, adaptive rail/bar, grouped corner shapes, reciprocal tab slide, live reduced-motion observer, inert exit isolation, and single-language localized app naming
 - [x] **Initial Formal Release & Documentation Overhaul (`v2.0.0`)**: Standalone ARM64/ARMv7a packages, draft-first release workflow, single-source-of-truth docs, and bilingual README portal
-- [x] **Phase 3 Engineering, CI/CD & Runtime Hardening**: GitHub Actions 4-stage CI + ephemeral Secrets signing release pipeline, `.gitattributes` (LF), zero-flicker `PolicyRuntime` periodic refresh, boot-time readiness check + exponential backoff, single-rule identity isolation with `PolicyRuntimeTest`, shared-UID source blocking, O(N) scan + lazy LRU avatars, unified wide margins, and localized `Models.kt` validation errors
+- [x] **Runtime Hardening, Client Unit Tests & `v2.0.1` Maintenance Release (Phases 3 & 4)**:
+  - GitHub Actions 4-stage CI + ephemeral Secrets cloud-signing release pipeline and `.gitattributes` (LF);
+  - Zero-flicker `PolicyRuntime` 30s periodic refresh, boot-time `ServiceManager` readiness check + exponential backoff, per-rule identity isolation, and production `PolicyRuntimeTest`;
+  - Shared-UID source blocking, O(N) scan, package-event-evicted `AppIconCache` LRU, 48-entry bounded `AppMemoriesSaver`, unified wide margins, localized `Models.kt` validation errors, and pure JVM Kotlin/JUnit client test suite;
+  - Compile-time isolated Debug-only P0 telemetry & host oracle toolchain (with strict Release zero-leakage DEX verification), 1:1 `docs/zh/` & `docs/en/` mirrors, bilingual dual-theme README showcase visuals, and the formal **`v2.0.1`** release.
 - [ ] **Upcoming Priorities (see [`docs/en/ROADMAP.md`](./docs/en/ROADMAP.md))**:
-  - **P0 Physical-Device Regression**: Probe-free audible & cold-boot testing, gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation.
+  - **P0 Physical-Device Regression**: Probe-free `v2.0.1` audible & cold-boot testing (with optional Debug P0 collector/oracle), gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation.
 
 ---
 
@@ -251,7 +259,7 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 | [Debug P0 Telemetry Guide](./docs/en/DEBUG_TELEMETRY.md) | Testers / Devs | Compile-time isolated Debug telemetry, `FW_P0_V1` schema, and host oracle tools |
 | [Development & Release Guide](./docs/en/DEVELOPMENT.md) | Contributors | Toolchain baseline, local build/test commands, CI gates, and cloud-signing releases |
 | [Roadmap](./docs/en/ROADMAP.md) | Everyone | Completed milestones and P0–P3 engineering priorities |
-| [Changelog (ZH)](./CHANGELOG.md) | Everyone | `v2.0.0` and milestone history (linking [v2.0.0 Release Notes](./docs/releases/v2.0.0.md)) |
+| [Changelog (ZH)](./CHANGELOG.md) | Everyone | `v2.0.1`, `v2.0.0` and milestone history (linking [v2.0.1](./docs/releases/v2.0.1.md) / [v2.0.0](./docs/releases/v2.0.0.md) Release Notes) |
 | [Historical Archive (ZH)](./docs/archive/README.md) | Audit / Provenance | Preserved `preview.3`–`preview.8` and `v2.0.0` process records |
 
 ---
@@ -262,8 +270,8 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - **Vibe Coding Origin & Maintainer Responsibility**: FocusWeave began as part of the maintainer's **Vibe Coding learning journey** into Android audio focus internals, Modern Xposed (API 102), and Jetpack Compose M3E engineering. The maintainer defines goals, reviews trade-offs, and bears full responsibility for releases and maintenance.
 - **Multi-Agent Collaboration Handover Chain**:
   - **Phase A · Core Engineering & `v2.0.0` Release (`preview.1` → `v2.0.0`)**: Source research, implementation, testing, analysis, and release preparation were assisted by the **Eta Agent platform** on Android using the **`gpt-6.1-sol`** provider model configuration (not inferring a specific backend deployment version). `v2.0.0` APKs were compiled inside an **Eta Debian chroot** on ARM64 Android (with select x86_64 Android build tools wrapped via QEMU—a build-host detail only, not a runtime dependency).
-  - **Phase B · Project Audit, Documentation Overhaul & Ongoing Evolution (Current)**: Comprehensive codebase auditing, documentation modernization, and subsequent development iterations have been **handed over to Google Antigravity + Gemini 4 Neon (XHigh)**.
-- **Engineering Guardrails & Honest Boundaries**: To counter the inherent limits of manual and AI-assisted development, the repository maintains pure JDK unit/fuzz tests, offline AOSP API 32–36 source assertions, UI/i18n contract checks, and static DEX verification. Still, **AI assistance, passing static checks, and documentation never replace independent security audits and physical-device verification**.
+  - **Phase B · Project Audit, Engineering Hardening & `v2.0.1+` Evolution (`v2.0.1` onward)**: Comprehensive codebase auditing, runtime and client hardening, GitHub Actions cloud-signed CI/CD, Debug P0 telemetry tooling, 1:1 bilingual documentation separation, dual-theme README visual showcase, and the `v2.0.1` release have been carried out by **Google Antigravity + Gemini 4 Neon (XHigh)**.
+- **Engineering Guardrails & Honest Boundaries**: To counter the inherent limits of manual and AI-assisted development, the repository maintains pure JDK backend/codec/hook/`PolicyRuntime` unit & fuzz tests, client JVM Kotlin/JUnit tests, offline AOSP API 32–36 source assertions, UI/i18n/doc-link checks, and strict Release zero-telemetry DEX + 16 KB alignment verification. Still, **AI assistance, passing static checks, and documentation never replace independent security audits and physical-device verification**.
 
 ---
 
