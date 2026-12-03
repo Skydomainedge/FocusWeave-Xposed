@@ -10,7 +10,7 @@ import java.lang.reflect.Modifier;
 /** Exact AOSP 32–36 structural contract, never a method-name/overload scan. */
 final class FocusAccess {
     final Method fromGain, frameworkLoss, systemUsage, allAttributeFlags;
-    final Field packageName, uid, attributes, gain, flags, client, controller, loss, limbo, external, context, notifyDuck, lossWasNotified;
+    final Field packageName, uid, attributes, gain, flags, client, controller, loss, limbo, external, notifyDuck, lossWasNotified;
     final String profile;
 
     FocusAccess(ClassLoader loader, int sdk) throws ReflectiveOperationException {
@@ -36,7 +36,8 @@ final class FocusAccess {
         limbo = field(fr, "mFocusLossFadeLimbo", boolean.class, false, false);
         external = field(mfc, "mFocusPolicy", callback, true, false);
         notifyDuck = field(mfc, "mNotifyFocusOwnerOnDuck", boolean.class, true, false);
-        context = field(mfc, "mContext", Context.class, true, true);
+        // Structural contract check only: verify MediaFocusControl retains private final Context mContext.
+        field(mfc, "mContext", Context.class, true, true);
     }
 
     private static Method exactMethod(Class<?> owner, String name, boolean isPrivate, Class<?>... args)

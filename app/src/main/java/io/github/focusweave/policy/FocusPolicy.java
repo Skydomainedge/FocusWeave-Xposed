@@ -16,20 +16,30 @@ public final class FocusPolicy {
         public final PolicySnapshot snapshot;
         private final Map<Integer, String> identities;
         private final Map<Integer, PolicySnapshot.Rule> rules;
+        private final int skippedRules;
         public Verified(PolicySnapshot snapshot, Map<Integer, String> identities) {
             if (snapshot == null || identities == null) throw new IllegalArgumentException("null verified state");
             this.snapshot = snapshot;
             this.identities = Collections.unmodifiableMap(new HashMap<>(identities));
             Map<Integer, PolicySnapshot.Rule> indexed = new HashMap<>();
+            int skipped = 0;
             for (PolicySnapshot.Rule r : snapshot.rules) {
                 if (!r.enabled) continue;
-                // Any invalid selected UID, including a shared UID omitted by the resolver, disables all.
-                if (!r.packageName.equals(this.identities.get(r.uid)) || indexed.put(r.uid, r) != null)
-                    throw new IllegalArgumentException("unverified/shared rule UID");
+                // Isolate individual rules whose (uid, packageName) cannot be verified (uninstalled,
+                // reinstalled with a new UID, or shared UID excluded by the resolver) so other valid
+                // rules remain active without weakening identity verification.
+                if (!r.packageName.equals(this.identities.get(r.uid)) || indexed.containsKey(r.uid)) {
+                    skipped++;
+                    continue;
+                }
+                indexed.put(r.uid, r);
             }
             this.rules = Collections.unmodifiableMap(indexed);
+            this.skippedRules = skipped;
         }
         public int identityCount() { return identities.size(); }
+        public int activeRuleCount() { return rules.size(); }
+        public int skippedRuleCount() { return skippedRules; }
         private boolean owns(Request r) { return r.packageName != null && r.packageName.equals(identities.get(r.uid)); }
     }
 
@@ -51,8 +61,7 @@ public final class FocusPolicy {
     public enum Reason {
         DISABLED_EMPTY, INVALID_GAIN_EXCLUSIVE, SAME_UID, CROSS_USER, UNSAFE_SPEECH_USAGE_FLAGS,
         IDENTITY_UNKNOWN, SOURCE_MISMATCH, RULE_NOT_ENABLED, POLICY_DEFAULT,
-        INCOMING_KEEP, OUTGOING_KEEP, APP_CALLBACK, FORCE_DUCK, EXTERNAL_POLICY,
-        SDK_UNSUPPORTED, EXISTING_LOSS_LIMBO, DISARMED
+        INCOMING_KEEP, OUTGOING_KEEP, APP_CALLBACK, FORCE_DUCK, EXTERNAL_POLICY
     }
     public static final class Decision {
         public final Action action;

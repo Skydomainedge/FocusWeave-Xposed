@@ -8,7 +8,7 @@ import java.util.Map;
  * Normal focus decisions perform no log I/O; contract failures use this best-effort synchronous sink. */
 final class FinalDiagnostics {
     enum Stage { ACCESS, HOOK_FROM_GAIN, HOOK_FRAMEWORK_LOSS, PREF, PARSE, CONTEXT,
-        PM_VERIFY, RECEIVER, FROM_GAIN, FIELD_WRITE, FRAMEWORK_LOSS }
+        PM_VERIFY, RULE_ISOLATED, RECEIVER, FROM_GAIN, FIELD_WRITE, FRAMEWORK_LOSS }
     interface Clock { long now(); }
     interface Sink { void write(boolean warning, String line); }
     private static final long INTERVAL_MS = 60000;

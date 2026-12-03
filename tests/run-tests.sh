@@ -50,8 +50,8 @@ POLICY=app/src/main/java/io/github/focusweave/policy
 HOOK=app/src/main/java/io/github/focusweave/hook
 
 # Refresh only this test run's class outputs; never reuse stale classfiles.
-rm -rf tests/out/production tests/out/pure tests/out/codec tests/out/hooks tests/out/ui
-mkdir -p tests/out/production tests/out/pure tests/out/codec tests/out/hooks tests/out/ui
+rm -rf tests/out/production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/ui
+mkdir -p tests/out/production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/ui
 
 printf "Commands: javac -encoding UTF-8 -proc:none --release 17 (all compile stages)\n"
 printf "ANDROID_JAR=%s\n" "$ANDROID_JAR"
@@ -77,10 +77,15 @@ javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -cp "$JSON_JAR" -d test
 java -cp "tests/out/codec${CP_SEP}${JSON_JAR}" io.github.focusweave.policy.CodecTest
 
 printf '\n== Simulated hook chain and installation rollback ==\n'
-# Test double replaces ONLY PolicyRuntime; production PolicyRuntime compiled above, not executed here.
+# Test double replaces ONLY PolicyRuntime; production PolicyRuntime is tested directly in the next stage.
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/hooks $(find tests/fixtures -name '*.java') "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$HOOK/FocusAccess.java" "$HOOK/FocusModule.java" "$HOOK/FinalDiagnostics.java" tests/HookFlowTest.java tests/DiagnosticsTest.java
 java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.HookFlowTest
 java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.DiagnosticsTest
+
+printf '\n== Production PolicyRuntime state machine ==\n'
+# Place test org.json ahead of android.jar so production ConfigCodec runs real JSON parsing on JVM.
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${JSON_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/runtime "$POLICY"/*.java "$HOOK/FinalDiagnostics.java" "$HOOK/PolicyRuntime.java" tests/PolicyRuntimeTest.java
+java -cp "tests/out/runtime${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.PolicyRuntimeTest
 
 printf '\n== UI source-selection and route-motion transitions ==\n'
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -d tests/out/ui app/src/main/java/io/github/focusweave/ui/SourceSelection.java app/src/main/java/io/github/focusweave/ui/RouteMotion.java tests/SourceSelectionTest.java tests/RouteMotionTest.java

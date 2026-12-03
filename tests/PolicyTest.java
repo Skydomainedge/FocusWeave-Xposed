@@ -68,7 +68,24 @@ public final class PolicyTest {
         check(decide(state(all()), request(C, UA, 1, 2, 1, 0, "spoof", 0), winner(1), 1) == SYSTEM, "spoof target package");
         check(decide(state(all()), player(), request(B, 10999, 1, 2, 1, 0, "unknown", 0), 1) == SYSTEM, "uncached source");
         Map<Integer, String> sharedUid = new HashMap<>(IDENTITIES); sharedUid.remove(UA);
-        rejected(() -> new FocusPolicy.Verified(new PolicySnapshot(1, true, false, Arrays.asList(all())), sharedUid), "shared UID rejected");
+        FocusPolicy.Verified isolatedOnly = new FocusPolicy.Verified(new PolicySnapshot(1, true, false, Arrays.asList(all())), sharedUid);
+        check(isolatedOnly.activeRuleCount() == 0 && isolatedOnly.skippedRuleCount() == 1, "shared/uninstalled rule isolated");
+        check(decide(isolatedOnly, player(), winner(1), 1) == SYSTEM, "isolated rule falls back to SYSTEM");
+        PolicySnapshot.Rule validB = rule(B, UB, true, true, true, PolicySnapshot.Duck.IGNORE, false);
+        FocusPolicy.Verified mixed = new FocusPolicy.Verified(new PolicySnapshot(1, true, false, Arrays.asList(all(), validB)), sharedUid);
+        check(mixed.activeRuleCount() == 1 && mixed.skippedRuleCount() == 1, "unverified rule isolated without disabling valid rules");
+        check(decide(mixed, player(), winner(1), 1) == SYSTEM, "isolated player rule stays inactive");
+        check(decide(mixed, request(B, UB, 1, 2, 1, 0, "b-player", 0), request(C, UC, 1, 2, 1, 0, "c-win", 0), 1) == KEEP_LOSER,
+                "other valid rule remains active when sibling rule is isolated");
+        Map<Integer, String> reassignedUid = new HashMap<>(IDENTITIES); reassignedUid.put(UA, C);
+        FocusPolicy.Verified reassigned = new FocusPolicy.Verified(new PolicySnapshot(1, true, false, Arrays.asList(all())), reassignedUid);
+        check(reassigned.activeRuleCount() == 0 && reassigned.skippedRuleCount() == 1, "reassigned UID rule isolated");
+        check(decide(reassigned, request(C, UA, 1, 2, 1, 0, "new-owner", 0), winner(1), 1) == SYSTEM,
+                "new package reusing old UID never inherits old rule");
+        FocusPolicy.Verified disabledMissing = new FocusPolicy.Verified(
+                new PolicySnapshot(1, true, false, Arrays.asList(rule(A, UA, false, true, true, PolicySnapshot.Duck.IGNORE, false))), sharedUid);
+        check(disabledMissing.activeRuleCount() == 0 && disabledMissing.skippedRuleCount() == 0,
+                "disabled missing rule does not count as skipped");
         for (int usage : new int[]{0, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 1000, -1}) {
             check(decide(state(all()), player(), request(B, UB, usage, 2, 1, 0, "winner", 0), 1) == SYSTEM, "safe winner usage " + usage);
             check(decide(state(all()), request(A, UA, usage, 2, 1, 0, "player", 0), winner(1), 1) == SYSTEM, "safe loser usage " + usage);
