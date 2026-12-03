@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+---
+
+## [v2.0.1] - 2026-12-03
+
+> 详细发布说明见 [`docs/releases/v2.0.1.md`](docs/releases/v2.0.1.md)（`versionCode 20009`）。
+
 ### Documentation (Bilingual Detailed Docs)
 - **详尽文档中英分目录与完整英文镜像**：
   - 将全部 8 篇详尽中文文档迁入 [`docs/zh/`](docs/zh/)，并在 [`docs/en/`](docs/en/) 补齐 1:1 完整英文镜像（`USER_GUIDE.md`、`AUDIO_FOCUS_DESIGN.md`、`UI_ARCHITECTURE.md`、`COMPATIBILITY.md`、`DSP_COMPATIBILITY.md`、`DEBUG_TELEMETRY.md`、`DEVELOPMENT.md`、`ROADMAP.md`），彻底避免中英文文档混杂在同一目录；

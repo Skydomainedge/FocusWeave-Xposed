@@ -2,7 +2,7 @@
 
 **简体中文** · [English](../en/ROADMAP.md)
 
-> **当前基线**：`v2.0.0`（`versionCode 20008`，首个正式 Release，提供独立的 `arm64-v8a` 与 `armeabi-v7a` APK）。  
+> **当前基线**：`v2.0.1`（`versionCode 20009`，提供独立的 `arm64-v8a` 与 `armeabi-v7a` APK，基于 GitHub Actions 四层 CI 与云端签名发布流水线）。  
 > 本文档汇总已完成里程碑与后续迭代优先级；历史 `preview` 阶段记录已归档至 [docs/archive/](../archive/README.md)。
 
 ---

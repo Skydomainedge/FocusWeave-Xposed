@@ -2,7 +2,7 @@
 
 [简体中文](../zh/ROADMAP.md) · **English**
 
-> **Current baseline**: `v2.0.0` (`versionCode 20008`, first formal release with standalone `arm64-v8a` and `armeabi-v7a` APKs).  
+> **Current baseline**: `v2.0.1` (`versionCode 20009`, standalone `arm64-v8a` and `armeabi-v7a` APKs built and released via GitHub Actions 4-stage CI and cloud-signing release pipeline).  
 > This document tracks completed milestones and remaining engineering priorities. Historical `preview` records are archived under [docs/archive/](../archive/README.md).
 
 ---
