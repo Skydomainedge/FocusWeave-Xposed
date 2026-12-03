@@ -1,78 +1,87 @@
-# FocusWeave · 焦点织控
+# FocusWeave
 
-基于 [auag0/DisableAudioFocus](https://github.com/auag0/DisableAudioFocus) 技术原理重新设计的按应用音频焦点管理器。新名称意为「将多个音源的焦点关系织成明确规则」，不再全局禁用 AudioFocus。
+**让音源共存，而不是让所有焦点失效。**
 
-**当前是 2.0.0-preview.8 开发预览，不是完成真机认证的稳定版。默认所有策略关闭。**
+[![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave)](https://github.com/Skydomainedge/FocusWeave/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## preview.8：应用名按语言单独显示
+焦点织控是一个按应用管理 Android 音频焦点的 Modern Xposed 模块，基于 [auag0/DisableAudioFocus](https://github.com/auag0/DisableAudioFocus) 的技术原理重新设计。它保留真实焦点请求与系统校验，只对明确命中的应用和来源调整失焦处理，不全局伪造焦点授权。
 
-中文名称“焦点织控”，英文名称“FocusWeave”。顶栏品牌和桌面/管理器label共用app_name语言资源，不再中英并排。普通中文分组标题去掉重复英文，保留准确技术标识；第三方App名称不改。
+## 功能
 
-不新增语言选择器，不改动效/焦点/数据/权限/图标/依赖。详见[单语言命名说明](docs/UI_I18N_NAME_PREVIEW8.md)，实际设备语言切换仍待验收。
+- **按应用控制**：永久失焦保护、短暂打断保护，以及请求焦点时礼让其他媒体。
+- **三种压低策略**：系统处理、忽略压低、交给播放器回调。回调可能导致暂停，不提供音量百分比保证。
+- **来源限制**：扫描当前用户应用，以包名和 UID 校验身份；共享 UID 拒绝独立启用。空来源名单表示所有合格来源。
+- **Material 3 Expressive**：动态明暗色、分组圆角、层级进退与底栏横滑；中文显示「焦点织控」，英文显示「FocusWeave」。
+- **不接管 DSP**：不挂载音频配置，不创建 AudioEffect，不修改 HAL、PCM 或媒体流总音量，不重启 audioserver。
 
-## 变化
+## 安装
 
-- 迁移到 `io.github.libxposed:api:102.0.0`，现代入口和元数据，无 legacy API。
-- Android 构建目标：`minSdk 32 / compileSdk 37 / targetSdk 37`。API 32–34 与 API 35–36 自动选择不同平台 profile；35+ 原请求资格不绕过。API 37 默认透传，需要明确实验开关及完整结构契约匹配，仍未经真机验证。
-- 仅在 `system_server` 中精细处理 `FocusRequester` 的 winner/loser 配对。真实 request、abandon、死亡清理仍走系统。不伪造 GRANTED，不全局关闭焦点。
-- 当前用户应用扫描、包名/完整 UID 校验、共享 UID 拒绝、安装状态检查、来源白名单。
-- 单应用永久失焦保护、短暂失焦保护、三种 duck 策略和请求方礼让策略。
-- Google 官方 [AndroidX Compose Material 3 Expressive](https://github.com/androidx/androidx/tree/androidx-main/compose/material3)，固定 Material3 `1.5.0`；动态颜色、明暗主题、状态参数列表。
-- 不挂载音频配置、不创建 AudioEffect、不修改 HAL、DSP、PCM 或媒体流总音量、不重启 audioserver。
+从 [Releases](https://github.com/Skydomainedge/FocusWeave/releases) 下载一个独立 APK：
 
-## 策略含义
+| 文件后缀 | 对应平台 |
+| --- | --- |
+| `arm64-v8a.apk` | 64 位 ARM Android；多数较新设备 |
+| `armeabi-v7a.apk` | 支持 32 位 ARM 应用的 Android |
 
-| 控件 | 实际作用 |
-|---|---|
-| 忽略普通媒体永久失焦 | 合格来源请求 GAIN 时，保留当前选定媒体的播放与焦点栈条目 |
-| 忽略短暂打断 | 合格来源请求 TRANSIENT 时，不进入该配对的失焦处理 |
-| 系统压低 | 完全保留系统处理 |
-| 忽略压低 | 阻止该配对的系统 duck 和 CAN_DUCK 回调 |
-| 交给 App 回调 | 禁止该配对系统 duck，交给 App 处理 CAN_DUCK；App 也可能暂停 |
-| 来源免打扰 | 选定 App 作为请求方时礼让其他合格媒体，不伪造请求成功 |
-| 触发来源白名单 | 仅约束 incoming；空表示所有经过安全门的普通来源 |
+按系统支持的应用 ABI 选择，不只看 CPU 型号。两个 APK 具有相同包名、版本和签名，**任选一个安装即可**，不是需要同时安装的 split-install 组合。包体分架构不代表全部设备已测试；此发布不包含 x86/x86_64。
 
-**不提供音量百分比调节。** 系统 duck 作用于符合条件的 UID 播放器，并非整个媒体流总音量；回调模式由播放器自行决定，不能保证任意 App 只降低某一条源的响度。没有调用 `setStreamVolume`。
+1. 安装 APK，在支持 **Modern API 102** 的 LSPosed 中启用模块。
+2. 作用域选择 **`system`（system_server）**，不是 `android`；手动重启后检查配置。
+3. 为播放器设置选项，启用该应用规则与总开关，按实际包名选择触发来源。
+4. 检查配置提交结果，再用真实播放行为验证。提交成功不等于 Hook 接收或最终音频效果已通过。
 
-安全门优先于所有开关：电话、闹钟、导航、通信、SPEECH、强制 duck、焦点锁、exclusive gain、外部 AudioPolicy、同 UID/跨用户和身份未知情况透传。普通通知仅指 `USAGE_NOTIFICATION`；不是所有通知都会请求焦点。AAOS/外部策略不在支持范围。
+不要同时启用旧 DisableAudioFocus：其全局短路与本项目的真实焦点栈语义不同。配置只影响之后的焦点事件，不强制恢复已经暂停或淡出的声音。
 
-## 使用
+## 支持边界
 
-1. 安装自己构建或已核验的开发预览 APK，先保持总开关关闭。
-2. 在支持 Modern API 102 的 LSPosed 中启用模块，作用域仅勾选系统进程 `system`（system_server）。应用列表里的规则不是 LSPosed 注入作用域。
-3. 手动重启设备，查看状态页的框架、作用域和运行目标信息。
-4. 为需要的 App 设置规则，开启单 App 规则和总开关，检查框架配置提交。
-5. 使用测试音源确认实际效果并检查 LSPosed 日志。**服务已连接、配置已提交、进程已加载均不等于 Hook 行为已经通过验证。**
+- 构建目标：`minSdk 32 / compileSdk 37 / targetSdk 37`，框架 API `102.0.0`。
+- API 32–34 与 API 35–36 自动选择对应适配；保留 Android 15+ 对目标 App 的 top／前台服务请求资格限制。
+- **API 37 默认透传**；需显式开启实验选项，且完整签名匹配才可尝试，未宣称稳定支持。
+- 通话、闹钟、导航、语音内容、强制 duck、焦点锁、exclusive gain、身份不明等路径优先保留系统行为。外部 AudioPolicy／AAOS 不在支持范围。
+- 已有单机 Spotify／B站普通媒体 GAIN 核心路径及放行对照证据；完整听感、安全场景、跨 ROM、v7a 真机与 DSP 共存仍未全部验收。
+- 已观察到一次开机接收器注册异常，约 30 秒重试后恢复，根因尚未修复。
 
-配置变化只影响之后的焦点事件，不会粗暴恢复已暂停/淡出的音频。若要停用，先关闭总开关并确认同步；框架注入变更仍需要重启。没有自动操作管理器或重启设备。
+**v2.0.0 是首个正式 Release，不等于所有组合均获得稳定性认证。** 默认规则关闭，按需启用，保留回退方案。详见[兼容矩阵](docs/COMPATIBILITY.md)与[设备证据](docs/DEVICE_ACCEPTANCE.md)。
 
-## 构建
+## 开发与 Vibe Coding 声明
 
-固定版本：JDK 21、Gradle 9.5.0、AGP 9.3.1、Kotlin/Compose compiler 2.4.21、Android SDK 37、Build Tools 36.0.0、Compose 1.12.0、Material3 1.5.0、libxposed API/service 102.0.0。
+本项目发起于作者的 **Vibe Coding 学习过程**，用于学习 Android 音频焦点、Modern Xposed 与 Compose UI 工程实践，并非经过完整产品认证的商业音频方案。
 
-标准环境使用 Gradle wrapper；本机已核验入口：
+开发过程中使用 **Eta（运行在 Android 设备上的 Agent 平台）**协助源码研究、代码迭代、测试、构建与问题分析；主要使用的模型配置为 **`gpt-6.1-sol`**（GPT 6.1 Sol，服务商配置名称，不据此推断具体部署版本）。项目由维护者提出目标、审阅取舍并承担发布与维护责任。AI 协助、测试通过或文档声明均不替代独立安全审查和真实设备验证。
+
+编译在 Android ARM64 设备上的 **Eta Debian chroot** 环境完成，Android 系统诊断与 Linux 构建环境分离：
+
+| 工具／依赖 | 固定版本 |
+| --- | --- |
+| JDK / Gradle | 21 / 9.5.0 |
+| Android Gradle Plugin | 9.3.1 |
+| Kotlin / Compose Compiler | 2.4.21 |
+| SDK / Build Tools | 37 / 36.0.0 |
+| Compose UI / Material3 | 1.12.0 / 1.5.0 |
+| libxposed API / Service | 102.0.0 |
+
+ARM64 构建宿主的部分官方 x86_64 Android 工具经 QEMU 包装运行；这属于构建环境，不是 APK 运行依赖。未声称双构建字节可复现。
 
 ```sh
-/workspace/eta-android-toolchain-modern/bin/eta-gradle \
-  --offline --no-daemon --max-workers=2 --console=plain \
-  :app:assembleDebug :app:assembleRelease :app:lintDebug
+# 已配置 JDK 21、Android SDK 37 和匹配的构建工具
+./gradlew :app:assembleRelease :app:lintDebug
+
+# Android SDK 37 的实际 android.jar 路径可由 ANDROID_JAR 指定
 sh tests/run-tests.sh
+python3 -E tests/verify-ui.py
 ```
 
-release 开启 R8，不配置私钥，标准任务产生未签名 release。交付的 preview 安装包使用开发测试签名，不是上游签名，包名 `io.github.focusweave`，不会覆盖原模块。不要同时启用旧 DisableAudioFocus：它的全局短路会破坏本模块的真实焦点栈语义。
+`assembleRelease` 输出两个独立的未签名 ABI APK；签名材料不在仓库。公开发布沿用本项目此前预览版证书，不使用上游签名。`vendor/maven` 保留固定的 libxposed 工件及其元数据；首次本地构建仍需准备其他依赖。
 
-`QUERY_ALL_PACKAGES` 仅用于当前用户应用列表和 UID 检查；没有 INTERNET 权限。若考虑商店发布，需单独审核包可见性政策。只保存少量用户配置，规则上限 128 条，单规则来源上限 32。
+## 反馈与贡献
 
-## 文档与证据
+[提交 Issue](https://github.com/Skydomainedge/FocusWeave/issues)时附 Android／ROM、LSPosed 版本、应用包名、规则设置、复现步骤与预期／实际结果。分享日志前检查隐私，**不要提交 Token、私钥、签名文件、曲目或媒体地址**。
 
-- [焦点机制与适配设计](docs/AUDIO_FOCUS_DESIGN.md)
-- [兼容范围和逐版本验收](docs/COMPATIBILITY.md)
-- [ViPER 挂载、DSP 与服务冲突审计](docs/DSP_COMPATIBILITY.md)
-- [界面语言与交互规范](docs/UI_DESIGN.md)
-- [preview.3设备日志有限核心验收](docs/DEVICE_ACCEPTANCE.md)
-- [当前UI迭代与后续验收](docs/ROADMAP.md)
-- [M3E v2决策和验证矩阵](docs/UI_M3E_V2.md)
-- [本轮验收状态](docs/ACCEPTANCE.md)
-- `tests/`：纯 Java 规则、严格 JSON、模拟 Hook、AOSP 源码契约检查。模拟测试不替代 ART/LSPosed/ROM 验证。
+欢迎小而明确的 PR；UI、焦点策略与权限改动尽量分开。源码测试、APK 静态检查与真机验收请分别报告，不以一个层级代替另一个。
 
-上游基线 `66a2f4078d89816f15319a49c06813cb09ea9af8`，原 MIT License 保留；重写代码继续以 MIT 许可。第三方库保留各自许可。原仓库的 keystore 未用于此项目，也不会随交付源码打包。
+## 文档与许可
+
+[焦点设计](docs/AUDIO_FOCUS_DESIGN.md) · [DSP 边界](docs/DSP_COMPATIBILITY.md) · [UI 规范](docs/UI_M3E_V2.md) · [动效](docs/UI_MOTION_PREVIEW6.md) · [验收](docs/ACCEPTANCE.md)
+
+继承上游基线 `66a2f4078d89816f15319a49c06813cb09ea9af8`，保留作者署名与 [MIT License](LICENSE)。第三方依赖遵循各自许可，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

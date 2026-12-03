@@ -1,0 +1,81 @@
+name: Publish verified release bundle
+
+# Signed files are prepared and verified locally. No signing key enters GitHub.
+# Push a temporary release-bundles/<version> branch containing release-bundle/;
+# after publication, delete that transport branch. The release tag stays on source.
+on:
+  push:
+    branches: ['release-bundles/**']
+    paths: ['release-bundle/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Skydomainedge/FocusWeave'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact bundle commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify bundle and source tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess
+          root = pathlib.Path('release-bundle')
+          data = json.loads((root / 'publication.json').read_text())
+          assert re.fullmatch(r'v\d+\.\d+\.\d+', data['tag'])
+          assert os.environ['GITHUB_REF'] == 'refs/heads/release-bundles/' + data['tag']
+          assert re.fullmatch(r'[0-9a-f]{40}', data['source_commit'])
+          expected = {'publication.json', 'RELEASE_NOTES.md', 'SHA256SUMS',
+                      'FocusWeave-' + data['tag'] + '-arm64-v8a.apk',
+                      'FocusWeave-' + data['tag'] + '-armeabi-v7a.apk', 'build-receipt.json'}
+          assert {p.name for p in root.iterdir()} == expected
+          for p in root.iterdir():
+              assert p.is_file() and not p.is_symlink()
+          for name, digest in data['sha256'].items():
+              assert name in expected and name != 'publication.json'
+              assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
+          assert set(data['sha256']) == expected - {'publication.json'}
+          tag_ref = subprocess.check_output(['gh', 'api',
+              'repos/Skydomainedge/FocusWeave/git/ref/tags/' + data['tag']], text=True)
+          ref = json.loads(tag_ref)['object']
+          if ref['type'] == 'tag':
+              ref = json.loads(subprocess.check_output(['gh', 'api',
+                  'repos/Skydomainedge/FocusWeave/git/tags/' + ref['sha']], text=True))['object']
+          assert ref['type'] == 'commit' and ref['sha'] == data['source_commit']
+          print('Verified exact assets, hashes and source tag:', data['tag'])
+          PY
+          (cd release-bundle && sha256sum -c SHA256SUMS)
+      - name: Create draft, attach verified files, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Skydomainedge/FocusWeave
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=$(python3 -c "import json; print(json.load(open('release-bundle/publication.json'))['tag'])")
+          # Refuse to overwrite an existing release or its assets.
+          gh api --paginate --slurp repos/Skydomainedge/FocusWeave/releases > "$RUNNER_TEMP/releases.json"
+          python3 - "$TAG" "$RUNNER_TEMP/releases.json" <<'PY'
+          import json, sys
+          assert not any(r['tag_name'] == sys.argv[1] for page in json.load(open(sys.argv[2])) for r in page), 'Release exists; inspect before retry'
+          PY
+          gh release create "$TAG" --verify-tag --draft \
+            --title "FocusWeave $TAG" --notes-file release-bundle/RELEASE_NOTES.md
+          gh release upload "$TAG" \
+            "release-bundle/FocusWeave-$TAG-arm64-v8a.apk" \
+            "release-bundle/FocusWeave-$TAG-armeabi-v7a.apk" \
+            release-bundle/SHA256SUMS release-bundle/build-receipt.json
+          gh release edit "$TAG" --draft=false --prerelease=false --latest
