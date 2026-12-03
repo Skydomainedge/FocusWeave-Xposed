@@ -58,6 +58,19 @@ private data class RootRoute(val page: Int, val selected: String?, val sources: 
     val key: String get() = "$page:$depth:${selected.orEmpty()}"
 }
 
+internal const val MAX_APP_MEMORIES = 48
+
+internal fun <K, V> createBoundedLruMap(maxEntries: Int = MAX_APP_MEMORIES): MutableMap<K, V> {
+    require(maxEntries > 0) { "maxEntries must be positive" }
+    return object : LinkedHashMap<K, V>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>?): Boolean =
+            size > maxEntries
+    }
+}
+
+internal fun <K, V> capLruEntries(entries: Map<K, V>, maxEntries: Int = MAX_APP_MEMORIES): List<Map.Entry<K, V>> =
+    entries.entries.toList().takeLast(maxEntries)
+
 /** Root-owned per-application UI memory survives detail/source disposal and rapid route changes. */
 private class AppUiMemory(
     query: String = "", system: Boolean = false,
@@ -68,13 +81,32 @@ private class AppUiMemory(
     var system by mutableStateOf(system)
 }
 private val AppMemoriesSaver = listSaver<MutableMap<String, AppUiMemory>, Any>(
-    save = { memories -> memories.flatMap { (pkg, ui) -> listOf(pkg, ui.query, ui.system,
-        ui.detailScroll.firstVisibleItemIndex, ui.detailScroll.firstVisibleItemScrollOffset,
-        ui.sourceScroll.firstVisibleItemIndex, ui.sourceScroll.firstVisibleItemScrollOffset) } },
-    restore = { saved -> saved.chunked(7).associate { entry ->
-        (entry[0] as String) to AppUiMemory(entry[1] as String, entry[2] as Boolean,
-            LazyListState(entry[3] as Int, entry[4] as Int), LazyListState(entry[5] as Int, entry[6] as Int))
-    }.toMutableMap() }
+    save = { memories ->
+        capLruEntries(memories, MAX_APP_MEMORIES).flatMap { (pkg, ui) ->
+            listOf(
+                pkg, ui.query, ui.system,
+                ui.detailScroll.firstVisibleItemIndex, ui.detailScroll.firstVisibleItemScrollOffset,
+                ui.sourceScroll.firstVisibleItemIndex, ui.sourceScroll.firstVisibleItemScrollOffset
+            )
+        }
+    },
+    restore = { saved ->
+        createBoundedLruMap<String, AppUiMemory>(MAX_APP_MEMORIES).apply {
+            saved.chunked(7).forEach { entry ->
+                if (entry.size == 7) {
+                    put(
+                        entry[0] as String,
+                        AppUiMemory(
+                            entry[1] as String,
+                            entry[2] as Boolean,
+                            LazyListState(entry[3] as Int, entry[4] as Int),
+                            LazyListState(entry[5] as Int, entry[6] as Int)
+                        )
+                    )
+                }
+            }
+        }
+    }
 )
 
 /** Exit visuals are inert: no accessibility descendants and an Initial-pass pointer shield.
@@ -112,7 +144,7 @@ private fun FocusWeave(repository: FocusRepository) {
     var sources by rememberSaveable { mutableStateOf(false) }
     var appQuery by rememberSaveable { mutableStateOf("") }
     var appSystem by rememberSaveable { mutableStateOf(false) }
-    val appMemories = rememberSaveable(saver = AppMemoriesSaver) { mutableMapOf<String, AppUiMemory>() }
+    val appMemories = rememberSaveable(saver = AppMemoriesSaver) { createBoundedLruMap<String, AppUiMemory>(MAX_APP_MEMORIES) }
     val screenMemory = rememberSaveableStateHolder()
     val overviewScroll = rememberLazyListState()
     val appScroll = rememberLazyListState()

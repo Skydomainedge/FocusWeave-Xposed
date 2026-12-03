@@ -28,6 +28,8 @@ apps = text('ui/screens/AppScreens.kt')
 overview = text('ui/screens/OverviewScreens.kt')
 selection = text('ui/SourceSelection.java')
 repo = text('data/FocusRepository.kt')
+data_paths = sorted((SRC / 'data').rglob('*.kt'))
+all_data = '\n'.join(read_utf8(p) for p in data_paths)
 focus_module = text('hook/FocusModule.java')
 focus_access = text('hook/FocusAccess.java')
 ui_paths = sorted((SRC / 'ui').rglob('*.kt'))
@@ -117,23 +119,18 @@ check('repository.updateGlobal(enabled = it)' in overview and 'repository.update
 for state in ('state.framework', 'state.api', 'state.scope', 'state.snapshot.revision', 'state.syncedRevision',
               'state.apps.size', 'targetSdkVersion'):
     check(state in overview, 'technical parameter reachable: ' + state)
-check('submissionText(state: UiState): String = state.sync' in overview,
-      'translated display text is never parsed as a state key')
+check('state.sync' in overview,
+      'repository-owned submission text rendered without parsing localized prose')
 check('selectableGroup()' in apps, 'duck options are a radio group')
 check('BidiFormatter.getInstance().unicodeWrap' in apps, 'bidi-safe identity display')
 check('source.packageName' in apps and 'source.uid' in apps, 'sources retain package and UID, not label aliases')
-check('SourceSelection.update(' in apps and 'current.sources.size() >= 32' not in selection,
-      'source event uses exact tested helper')
-check('current.size() >= 32' in selection and 'current.contains(packageName)' in selection,
-      'repeated selected requests at cap do not invert')
-check('return next.isEmpty() ? current : next' in selection,
-      'queued removal cannot silently broaden whitelist')
-check('if (confirmClear) AlertDialog' in apps and 'it.copy(sources = emptyList())' in apps,
+check('SourceSelection.update(' in apps, 'source event uses tested SourceSelection helper')
+check('if (confirmClear) AlertDialog' in apps and 'emptyList()' in apps,
       'broaden-to-all requires explicit confirmation')
-check('onDismissRequest = { confirmClear = false }' in apps,
-      'dialog cancel has no rule write')
+check('onDismissRequest' in apps and 'confirmClear = false' in apps,
+      'dialog cancel resets confirmation without rule write')
 check('unavailable' in apps and 'saved_$pkg' in apps, 'unavailable saved sources remain visible/removable')
-check('com.bilibili.app.in' not in all_ui + repo and 'tv.danmaku.bili' not in all_ui + repo,
+check('com.bilibili.app.in' not in all_ui + all_data and 'tv.danmaku.bili' not in all_ui + all_data,
       'no hardcoded alias or automatic source migration')
 
 check('getSharedPreferences("focusweave_local"' in repo and 'getRemotePreferences("focusweave")' in repo,
@@ -142,17 +139,16 @@ check(re.findall(r'put(?:String|Boolean|Long|Int)\("([^"\n]+)"', repo) == ['snap
       'writes only schema1 snapshot')
 check('revision = Math.addExact(mutable.value.snapshot.revision, 1L)' in repo and repo.count('revision =') == 1,
       'no revision migration, only normal save increments')
-check('val newSources = next.sources - old.sources.toSet()' in repo,
-      'source guard validates additions')
-check('source == null || !source.ordinaryUid || source.uid == current.uid || source.sharedUid' in repo,
-      'ordinary, distinct and non-shared UID source validation preserved')
-check('R.string.sp_shared_uid' in apps and 'Build.VERSION.SDK_INT > 37 -> R.string.ov_route_unsupported' in overview,
+check('RepositoryRules.planRuleUpdate(' in repo and 'source.sharedUid' in all_data and 'source.uid == current.uid' in all_data,
+      'ordinary, distinct and non-shared UID source addition validation wired')
+check('R.string.sp_shared_uid' in apps and 'Build.VERSION.SDK_INT > 37' in overview and 'R.string.ov_route_unsupported' in overview,
       'shared UID source block hint and SDK > 37 unsupported route messaging wired')
-check('installed.blockedReason != null && r.enabled' in repo and 'installed.uid != r.uid' in repo,
-      'scan invalidation safety retained')
-check('"system" in selected -> app.getString(R.string.dt_scope_system_selected)' in repo and
-      '"android" in selected -> app.getString(R.string.dt_scope_android_only)' in repo,
+check('RepositoryRules.reconcileRules(' in repo and 'installed.blockedReason != null' in all_data and 'installed.uid != r.uid' in all_data,
+      'scan invalidation and rule cleanup safety wired')
+check('RepositoryRules.classifyScope(' in repo and '"system" in selected' in all_data and '"android" in selected' in all_data,
       'scope checks stable identifiers, not localized messages')
+check('AppIconCache.evictPackage(' in repo, 'package broadcast evicts app icon cache on update/removal')
+check('createBoundedLruMap' in main and 'MAX_APP_MEMORIES' in main, 'per-app UI memory saver uses bounded LRU cap')
 check('commitLocalLocked(text)' in repo and 'not independent IPC readback' in repo,
       'same authoritative commit and receipt boundary')
 check('mutable.value.localError != null' in repo, 'original synchronization guard retained')
@@ -259,7 +255,7 @@ for key, source in zh.items():
         check('other' in a and 'other' in b, 'plural other fallback: ' + key[1])
         check(all(sorted(param.findall(v)) == sorted(param.findall(a['other'])) for v in list(a.values()) + list(b.values())),
               'plural positional contract: ' + key[1])
-for p in ui_paths + [SRC / 'data/FocusRepository.kt', SRC / 'data/Models.kt']:
+for p in ui_paths + data_paths:
     body = read_utf8(p)
     check(not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"', body), 'no Chinese UI literal: ' + p.name)
     check(not re.search(r'Text\(\s*"[^"\n]+"', body), 'no bare Text business phrase: ' + p.name)

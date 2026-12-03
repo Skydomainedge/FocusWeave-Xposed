@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import io.github.focusweave.R
+import io.github.focusweave.ui.components.AppIconCache
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import kotlinx.coroutines.CoroutineScope
@@ -64,9 +65,14 @@ class FocusRepository private constructor(context: Context) {
         }
         app.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
+                val action = intent?.action
+                val replacing = intent?.getBooleanExtra(Intent.EXTRA_REPLACING, false) == true
                 // A replacement emits removal before installation; wait for the added/replaced event.
-                if (intent?.action == Intent.ACTION_PACKAGE_REMOVED &&
-                    intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+                if (action == Intent.ACTION_PACKAGE_REMOVED && replacing) return
+                val pkg = intent?.data?.schemeSpecificPart
+                if (pkg != null && RepositoryRules.shouldEvictIcon(action, replacing)) {
+                    AppIconCache.evictPackage(pkg)
+                }
                 refresh()
             }
         }, filter, if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_EXPORTED else 0)
@@ -85,33 +91,31 @@ class FocusRepository private constructor(context: Context) {
         if (!localReady) return@withLock
         // Recheck live identity before any rule edit, not just the cached list.
         val current = try { loadApp(packageName) } catch (_: Exception) { null }
-        if (current == null) {
-            mutable.update { it.copy(localError = app.getString(R.string.dt_app_unavailable)) }
-            scanLocked(); inspectAndSyncLocked(); return@withLock
+        when (val result = RepositoryRules.planRuleUpdate(
+            snapshot = mutable.value.snapshot,
+            packageName = packageName,
+            current = current,
+            transform = transform,
+            loadSource = { pkg -> runCatching { loadApp(pkg) }.getOrNull() }
+        )) {
+            RepositoryRules.RuleUpdateResult.AppUnavailable -> {
+                mutable.update { it.copy(localError = app.getString(R.string.dt_app_unavailable)) }
+                scanLocked(); inspectAndSyncLocked()
+            }
+            is RepositoryRules.RuleUpdateResult.SaveBlocked -> {
+                mutable.update { it.copy(localError = app.getString(R.string.dt_save_blocked, blockedReasonText(result.reason))) }
+            }
+            RepositoryRules.RuleUpdateResult.SourceLimitExceeded -> {
+                mutable.update { it.copy(localError = app.getString(R.string.dt_source_limit)) }
+            }
+            RepositoryRules.RuleUpdateResult.SourceInvalid -> {
+                mutable.update { it.copy(localError = app.getString(R.string.dt_source_invalid)) }
+            }
+            is RepositoryRules.RuleUpdateResult.Updated -> {
+                saveLocked(result.nextSnapshot)
+                inspectAndSyncLocked()
+            }
         }
-        val old = mutable.value.snapshot.rules.find { it.packageName == packageName && it.uid == current.uid }
-            ?: Rule(packageName, current.uid)
-        val next = transform(old).copy(packageName = packageName, uid = current.uid)
-        if (!current.ordinaryUid || (next.enabled && current.blockedReason != null)) {
-            mutable.update { it.copy(localError = app.getString(R.string.dt_save_blocked, blockedReasonText(current))) }
-            return@withLock
-        }
-        if (next.sources.size > 32) {
-            mutable.update { it.copy(localError = app.getString(R.string.dt_source_limit)) }
-            return@withLock
-        }
-        val newSources = next.sources - old.sources.toSet()
-        if (newSources.any { pkg ->
-            val source = runCatching { loadApp(pkg) }.getOrNull()
-            source == null || !source.ordinaryUid || source.uid == current.uid || source.sharedUid
-        }) {
-            mutable.update { it.copy(localError = app.getString(R.string.dt_source_invalid)) }
-            return@withLock
-        }
-        val snapshot = mutable.value.snapshot
-        saveLocked(snapshot.copy(rules = snapshot.rules.filterNot { it.packageName == packageName } +
-            if (next.customized) listOf(next) else emptyList()))
-        inspectAndSyncLocked()
     } } }
 
     private fun mutate(transform: (Snapshot) -> Snapshot) { worker.launch { lock.withLock {
@@ -142,19 +146,10 @@ class FocusRepository private constructor(context: Context) {
         }
     }
 
-    private fun formatError(error: Throwable): String = when (error) {
-        is SnapshotValidationException -> app.getString(when (error.error) {
-            SnapshotError.RULE_LIMIT -> R.string.dt_err_rule_limit
-            SnapshotError.SOURCE_LIMIT -> R.string.dt_err_source_limit
-            SnapshotError.DUPLICATE_SOURCES -> R.string.dt_err_duplicate_sources
-            SnapshotError.JSON_LIMIT -> R.string.dt_err_json_limit
-            SnapshotError.ROUND_TRIP_MISMATCH -> R.string.dt_err_round_trip
-            SnapshotError.STRICT_DECODE_FAILED -> R.string.dt_err_strict_decode
-        })
-        else -> error.message ?: error.javaClass.simpleName
-    }
+    private fun formatError(error: Throwable): String =
+        RepositoryRules.formatError(error) { app.getString(snapshotErrorRes(it)) }
 
-    private fun blockedReasonText(installed: InstalledApp): String = when (installed.blockedReason) {
+    private fun blockedReasonText(reason: BlockReason?): String = when (reason) {
         BlockReason.NON_ORDINARY_UID -> app.getString(R.string.dt_blocked_uid)
         BlockReason.SHARED_UID -> app.getString(R.string.dt_blocked_shared_uid)
         BlockReason.APP_DISABLED -> app.getString(R.string.dt_blocked_disabled)
@@ -187,26 +182,32 @@ class FocusRepository private constructor(context: Context) {
             }
             // Group by UID in one O(N) pass to avoid N per-app getPackagesForUid IPCs; live checks
             // still query getPackagesForUid directly during updateRule() and pre-sync validation.
-            val packagesByUid = installed.groupBy({ it.uid }, { it.packageName })
-            val apps = installed.map { info ->
-                describe(pm, info, packagesByUid[info.uid].orEmpty())
-            }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-            val byPackage = apps.associateBy { it.packageName }
+            val scanned = installed.map { info ->
+                RepositoryRules.ScannedApp(
+                    packageName = info.packageName,
+                    uid = info.uid,
+                    label = runCatching { pm.getApplicationLabel(info).toString() }.getOrDefault(info.packageName),
+                    targetSdk = info.targetSdkVersion,
+                    enabled = info.enabled,
+                    system = info.flags and ApplicationInfo.FLAG_SYSTEM != 0
+                )
+            }
+            val apps = RepositoryRules.buildInstalledApps(scanned)
             val notices = mutable.value.notices.toMutableList()
-            val safeRules = mutable.value.snapshot.rules.mapNotNull { r ->
-                val installed = byPackage[r.packageName]
-                when {
-                    installed == null -> { notices += app.getString(R.string.dt_rule_removed_unavailable, r.packageName); null }
-                    installed.uid != r.uid -> { notices += app.getString(R.string.dt_rule_removed_uid_changed, r.packageName); null }
-                    !installed.ordinaryUid -> { notices += app.getString(R.string.dt_rule_removed_uid_invalid, r.packageName); null }
-                    installed.blockedReason != null && r.enabled -> {
-                        notices += app.getString(R.string.dt_rule_disabled, r.packageName, blockedReasonText(installed))
-                        r.copy(enabled = false).takeIf { it.customized }
-                    }
-                    !r.customized -> null
-                    else -> r
+            val reconciled = RepositoryRules.reconcileRules(mutable.value.snapshot.rules, apps)
+            reconciled.events.forEach { event ->
+                notices += when (event) {
+                    is RepositoryRules.CleanupEvent.RemovedUnavailable ->
+                        app.getString(R.string.dt_rule_removed_unavailable, event.packageName)
+                    is RepositoryRules.CleanupEvent.RemovedUidChanged ->
+                        app.getString(R.string.dt_rule_removed_uid_changed, event.packageName)
+                    is RepositoryRules.CleanupEvent.RemovedUidInvalid ->
+                        app.getString(R.string.dt_rule_removed_uid_invalid, event.packageName)
+                    is RepositoryRules.CleanupEvent.DisabledBlocked ->
+                        app.getString(R.string.dt_rule_disabled, event.packageName, blockedReasonText(event.reason))
                 }
             }
+            val safeRules = reconciled.safeRules
             if (safeRules != mutable.value.snapshot.rules && localReady) {
                 if (!saveLocked(mutable.value.snapshot.copy(rules = safeRules))) {
                     // Do not claim removal succeeded if local commit failed.
@@ -227,11 +228,10 @@ class FocusRepository private constructor(context: Context) {
         val api = runCatching { bound.apiVersion }.getOrNull()
         val framework = runCatching { "${bound.frameworkName} ${bound.frameworkVersion}" }.getOrDefault(app.getString(R.string.dt_version_unknown))
         val scope = runCatching {
-            val selected = bound.scope
-            when {
-                "system" in selected -> app.getString(R.string.dt_scope_system_selected)
-                "android" in selected -> app.getString(R.string.dt_scope_android_only)
-                else -> app.getString(R.string.dt_scope_system_missing)
+            when (RepositoryRules.classifyScope(bound.scope)) {
+                RepositoryRules.ScopeStatus.SYSTEM_SELECTED -> app.getString(R.string.dt_scope_system_selected)
+                RepositoryRules.ScopeStatus.ANDROID_ONLY -> app.getString(R.string.dt_scope_android_only)
+                RepositoryRules.ScopeStatus.SYSTEM_MISSING -> app.getString(R.string.dt_scope_system_missing)
             }
         }
             .getOrElse { app.getString(R.string.dt_scope_read_failed, it.javaClass.simpleName) }
@@ -264,6 +264,15 @@ class FocusRepository private constructor(context: Context) {
         @Volatile private var instance: FocusRepository? = null
         fun get(context: Context): FocusRepository = instance ?: synchronized(this) {
             instance ?: FocusRepository(context).also { instance = it }
+        }
+
+        internal fun snapshotErrorRes(error: SnapshotError): Int = when (error) {
+            SnapshotError.RULE_LIMIT -> R.string.dt_err_rule_limit
+            SnapshotError.SOURCE_LIMIT -> R.string.dt_err_source_limit
+            SnapshotError.DUPLICATE_SOURCES -> R.string.dt_err_duplicate_sources
+            SnapshotError.JSON_LIMIT -> R.string.dt_err_json_limit
+            SnapshotError.ROUND_TRIP_MISMATCH -> R.string.dt_err_round_trip
+            SnapshotError.STRICT_DECODE_FAILED -> R.string.dt_err_strict_decode
         }
     }
 }

@@ -66,11 +66,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Stage 3 · Gradle Debug/Release build & Lint
+      - name: Stage 3 · Gradle Unit Tests, Debug/Release build & Lint
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleRelease :app:lintDebug
+          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 
       - name: Stage 4 · APK static contract & 16 KB alignment checks
         shell: bash

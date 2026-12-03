@@ -173,11 +173,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Gate 3 · Gradle Lint check
+      - name: Gate 3 · Gradle Unit Tests & Lint check
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --stacktrace :app:lintDebug
+          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:lintDebug
 
       - name: Build release APKs
         env:

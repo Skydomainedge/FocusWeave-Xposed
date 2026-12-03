@@ -1,6 +1,5 @@
 package io.github.focusweave.ui.components
 
-import android.util.LruCache
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,12 +57,6 @@ object WeaveLayout {
     val rowMinimum = 64.dp
     val readingWidth = 840.dp
     val railThreshold = 840.dp
-}
-
-private object AppIconCache {
-    private val cache = LruCache<String, ImageBitmap>(96)
-    fun get(key: String): ImageBitmap? = cache.get(key)
-    fun put(key: String, bitmap: ImageBitmap) { cache.put(key, bitmap) }
 }
 
 @Composable
@@ -150,9 +144,11 @@ fun Notice(title: String, body: String, isError: Boolean = false, onRetry: (() -
 @Composable
 fun AppAvatar(app: InstalledApp, size: Dp = 48.dp) {
     val context = LocalContext.current
-    val key = "${app.packageName}:${app.uid}"
-    var bitmap by remember(key) { mutableStateOf(AppIconCache.get(key)) }
-    LaunchedEffect(key) {
+    val key = AppIconCache.key(app.packageName, app.uid)
+    val epoch by remember(app.packageName) { AppIconCache.epochFor(app.packageName) }
+        .collectAsState(initial = AppIconCache.currentEpoch(app.packageName))
+    var bitmap by remember(key, epoch) { mutableStateOf(AppIconCache.get(key)) }
+    LaunchedEffect(key, epoch) {
         if (bitmap == null) {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
@@ -161,8 +157,7 @@ fun AppAvatar(app: InstalledApp, size: Dp = 48.dp) {
                         .asImageBitmap()
                 }.getOrNull()
             }
-            if (loaded != null) {
-                AppIconCache.put(key, loaded)
+            if (loaded != null && AppIconCache.putIfCurrent(app.packageName, key, epoch, loaded)) {
                 bitmap = loaded
             }
         }
