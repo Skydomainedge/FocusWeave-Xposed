@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/UI_MOTION_PREVIEW6.md`）：`preview.6` 阶段性动效增量记录（其中顶层 Tab 的 crossfade 方案已被 `preview.7` 替换为整页横滑）。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+> **历史归档文件**（原 `docs/UI_MOTION_PREVIEW6.md`）：`preview.6` 阶段性动效增量记录（其中顶层 Tab 的 crossfade 方案已被 `preview.7` 替换为整页横滑）。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../zh/UI_ARCHITECTURE.md)。
 
 # preview.6 · 搜索、分组圆角、图标与关系动效
 

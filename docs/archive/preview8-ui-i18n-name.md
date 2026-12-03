@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/UI_I18N_NAME_PREVIEW8.md`）：`preview.8` 阶段性单语言应用名与标题增量记录。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+> **历史归档文件**（原 `docs/UI_I18N_NAME_PREVIEW8.md`）：`preview.8` 阶段性单语言应用名与标题增量记录。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../zh/UI_ARCHITECTURE.md)。
 
 # preview.8 · 单语言应用名和标题
 

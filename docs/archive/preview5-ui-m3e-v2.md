@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/UI_M3E_V2.md`）：`preview.5` 阶段性重构记录（其中关于不新增动画的描述已被 `preview.6/7` 替代）。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+> **历史归档文件**（原 `docs/UI_M3E_V2.md`）：`preview.5` 阶段性重构记录（其中关于不新增动画的描述已被 `preview.6/7` 替代）。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../zh/UI_ARCHITECTURE.md)。
 
 # preview.5 · M3E v2 全页面重构决策与交付
 

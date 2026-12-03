@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/UI_BROWNFIELD_CONTRACT.md`）：`preview.5` 编码前内部冻结合同。当前现行 UI 架构规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+> **历史归档文件**（原 `docs/UI_BROWNFIELD_CONTRACT.md`）：`preview.5` 编码前内部冻结合同。当前现行 UI 架构规范请见 [UI_ARCHITECTURE.md](../zh/UI_ARCHITECTURE.md)。
 
 # FocusWeave UI brownfield reconstruction contract
 

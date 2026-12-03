@@ -1,7 +1,9 @@
 # FocusWeave Debug 专用 P0 实机信息采集与分析手册
 
+**简体中文** · [English](../en/DEBUG_TELEMETRY.md)
+
 > 本文档为 FocusWeave（焦点织控）Debug 变体 P0 真机回归采集与自动化对账的正式操作手册。  
-> **核心铁律**：采集能力**严格按编译期变体隔离在 `app/src/debug/`**；**Release APK 100% 零遥测类、零探针字符串、零热路径额外指令**，并由 [`tools/verify_apk.py`](../tools/verify_apk.py) 默认严格模式强制门禁。
+> **核心铁律**：采集能力**严格按编译期变体隔离在 `app/src/debug/`**；**Release APK 100% 零遥测类、零探针字符串、零热路径额外指令**，并由 [`tools/verify_apk.py`](../../tools/verify_apk.py) 默认严格模式强制门禁。
 
 ---
 
@@ -17,7 +19,7 @@
 
 ### 五条硬性红线
 
-1. **Release 零污染**：[`app/proguard-rules.pro`](../app/proguard-rules.pro) 明确不保留 `FocusTelemetry`，[`tools/verify_apk.py`](../tools/verify_apk.py) 默认严格模式拦截任何 `FocusTelemetry`、`ui/debug/`、`FocusWeaveP0`、`FW_P0_V1`、`FocusWeave-p0log` 残留；[`release.yml`](../.github/workflows/release.yml) 永远只构建并严格校验纯净 Release APK。
+1. **Release 零污染**：[`app/proguard-rules.pro`](../../app/proguard-rules.pro) 明确不保留 `FocusTelemetry`，[`tools/verify_apk.py`](../../tools/verify_apk.py) 默认严格模式拦截任何 `FocusTelemetry`、`ui/debug/`、`FocusWeaveP0`、`FW_P0_V1`、`FocusWeave-p0log` 残留；[`release.yml`](../../.github/workflows/release.yml) 永远只构建并严格校验纯净 Release APK。
 2. **只读被动观测（Zero Behavioral Drift）**：采集代码仅观测已有决策输入与输出，不改变 `FocusPolicy.evaluate()`、`FocusModule` 返回值、`mFocusLossWasNotified` 写入、`ExceptionMode.PASSTHROUGH` 或任何异常传播语义。
 3. **热路径零阻塞**：音频焦点线程只做 `ArrayBlockingQueue.offer()` 内存入队；满队直接丢弃并递增 `dropped`，永不阻塞、永不抛异常、永不在焦点锁内做 I/O 或 `Log`。
 4. **隐私最小化白名单**：严格仅采集包名、UID、音频属性数值枚举（`usage` / `contentType` / `flags` / `gain`）、策略 `revision` 与决策枚举；**严禁采集**曲目名、媒体标题、URL、`clientId`、异常消息正文、通知正文、账号、Token 或私钥。
@@ -84,7 +86,7 @@ python3 tools/collect_p0_log.py --scenario P0-06 --clear-logcat
 python3 tools/collect_p0_log.py --scenario P0-10 --label dsp-coexist --clear-logcat
 ```
 
-采集输出默认保存至 `p0-artifacts/<timestamp>-<device>-<scenario>/`（已加入 [`.gitignore`](../.gitignore)，严禁提交真机日志入库），包含：
+采集输出默认保存至 `p0-artifacts/<timestamp>-<device>-<scenario>/`（已加入 [`.gitignore`](../../.gitignore)，严禁提交真机日志入库），包含：
 - `env.json`：脱敏设备指纹与 FocusWeave 版本/调试标志/权限列表；
 - `events.jsonl`：结构化 `FW_P0_V1` 事件流（内置可疑密钥/Token 模式扫描拦截）；
 - `audio_focus_before.txt` / `audio_focus_after.txt`：仅提取 `dumpsys audio` 中的 AudioFocus 栈与策略片段（剔除无关通知/媒体元数据并脱敏蓝牙 MAC）；

@@ -1,7 +1,9 @@
 # FocusWeave 演进路线图（Roadmap）
 
+**简体中文** · [English](../en/ROADMAP.md)
+
 > **当前基线**：`v2.0.0`（`versionCode 20008`，首个正式 Release，提供独立的 `arm64-v8a` 与 `armeabi-v7a` APK）。  
-> 本文档汇总已完成里程碑与后续迭代优先级；历史 `preview` 阶段记录已归档至 [docs/archive/](archive/README.md)。
+> 本文档汇总已完成里程碑与后续迭代优先级；历史 `preview` 阶段记录已归档至 [docs/archive/](../archive/README.md)。
 
 ---
 
@@ -46,3 +48,4 @@
   - 抽离 `AppIconCache` 并接入包更新/卸载驱逐与版本号重载，`AppMemoriesSaver` 增加 48 项有界 LRU 上限；
   - 抽离 `RepositoryRules.kt` 并新增纯 JVM Kotlin/JUnit 单测套件（`ModelsTest` / `FocusRepositoryRulesTest` / `ClientBoundaryTest` / `DebugClientLogTest`）接入 `ci.yml` 与 `release.yml` 门禁；
   - 落地编译期变体隔离的 `FocusTelemetry`（`src/release` 常量空桩 + R8 零残留，`src/debug` 有界非阻塞队列 + `FW_P0_V1` JSONL）、Debug App 只读诊断/复制面板、`tools/verify_apk.py` 严格零泄漏门禁、主机采集分析工具（`tools/collect_p0_log.py` / `tools/analyze_p0_session.py`）与 [DEBUG_TELEMETRY.md](DEBUG_TELEMETRY.md) 操作手册。
+- [x] **详尽文档完整英文镜像与分目录隔离**：将 8 篇详尽文档按语言严格分离至 `docs/zh/` 与 `docs/en/`（禁止中英文件混放同目录），补齐 1:1 英文版并在 `tools/verify_docs.py` 中增加双语文件集一致性与全链路链接门禁。

@@ -15,7 +15,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Xposed](https://img.shields.io/badge/Xposed-Modern%20API%20102-6366f1.svg)](#architecture)
 [![Android](https://img.shields.io/badge/Android-API%2032%E2%80%9336%20%2837%20Exp%29-3ddc84.svg)](#compatibility-status)
-[![UI](https://img.shields.io/badge/UI-Compose%20M3E-f59e0b.svg)](./docs/UI_ARCHITECTURE.md)
+[![UI](https://img.shields.io/badge/UI-Compose%20M3E-f59e0b.svg)](./docs/en/UI_ARCHITECTURE.md)
 [![Based On](https://img.shields.io/badge/Based%20On-auag0%2FDisableAudioFocus-64748b.svg)](https://github.com/auag0/DisableAudioFocus)
 [![AI Collaboration](https://img.shields.io/badge/Vibe%20Coding-Eta%20%2B%20gpt--6.1--sol%20%E2%86%92%20Antigravity%20%2B%20Gemini%204%20Neon%20%28XHigh%29-8b5cf6.svg)](#ai-collaboration)
 
@@ -46,7 +46,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
   - **Preserves Android 15+ focus eligibility**: `requestAudioFocus` is never hooked, keeping upstream top-app / foreground-service (FGS) eligibility enforcement intact for `targetSdk >= 35` apps.
 - **Zero DSP / Low-Level Audio Intrusion**
   - Never mounts or overlays `audio_effects`, `soundfx`, or `audio_policy`, never creates or hijacks `AudioEffect`, never alters PCM, player volume, `VolumeShaper`, or media stream volume, and never restarts or kills `audioserver`;
-  - Architecturally separated from software DSP modules such as ViPER4Android (physical-device coexistence testing is still pending; see [DSP Boundaries](./docs/DSP_COMPATIBILITY.md)).
+  - Architecturally separated from software DSP modules such as ViPER4Android (physical-device coexistence testing is still pending; see [DSP Boundaries](./docs/en/DSP_COMPATIBILITY.md)).
 - **Material 3 Expressive Client UI**
   - Built purely on official Jetpack Compose Material 3 `1.5.0` (`MaterialExpressiveTheme` dynamic light/dark colors, adaptive `NavigationBar` / `NavigationRail`, dynamic grouped corner shapes, reciprocal horizontal tab slide, and hierarchical parallax motion);
   - Live `ANIMATOR_DURATION_SCALE` reduced-motion observation, inert exit-route input/TalkBack isolation, and complete bilingual resources (English displays **FocusWeave**; Simplified Chinese displays **焦点织控**).
@@ -61,7 +61,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 | **Android 12L–14 (API 32–34)** | `API32_34_STABLE_LOSS`, master switch + valid rules | Offline AOSP source assertions pass | Untested |
 | **Android 15–16 (API 35–36)** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`, keeps top/FGS chain | Offline AOSP loss & eligibility assertions pass | Limited `preview.3` API 36 single-device log evidence (Spotify / Bilibili ordinary `GAIN`); **probe-free `v2.0.0` and full matrix pending independent regression** |
 | **Android 17 (API 37)** | `API37_EXPERIMENTAL_UNVERIFIED`, **passthrough by default**; requires explicit `experimental37` opt-in + full contract match | No local AOSP release source baseline | Untested (not claimed stable) |
-| **DSP Coexistence / Safety Paths / ARMv7a / UI** | Zero audio-layer intrusion; standalone dual-ABI builds | Static audit + DEX verification + UI contracts | Full physical-device acceptance still pending (see [Compatibility Matrix](./docs/COMPATIBILITY.md)) |
+| **DSP Coexistence / Safety Paths / ARMv7a / UI** | Zero audio-layer intrusion; standalone dual-ABI builds | Static audit + DEX verification + UI contracts | Full physical-device acceptance still pending (see [Compatibility Matrix](./docs/en/COMPATIBILITY.md)) |
 
 > [!WARNING]
 > **Boot-Time Notes & Operational Boundaries**  
@@ -142,7 +142,7 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 1. **Install & enable**: Install the APK and enable **FocusWeave** in an LSPosed manager supporting **Modern API 102** (do **not** run legacy global DisableAudioFocus alongside it).
 2. **Select the right scope & reboot**: Check **`system` (`system_server`)**—**not `android`**, and do not check individual media apps. Save and **reboot manually**.
 3. **Configure rules**: Open FocusWeave → **Apps** → configure incoming protection, ducking, and sources for your player (or enable outgoing courtesy on an interrupting app) → turn on the per-app switch → return to **Overview** and enable **Local rule control**.
-4. **Verify real playback**: Confirm the submission status in Overview, check LSPosed logs (`Hooks installed` on clean load), and verify with actual playback transitions. For recipes and troubleshooting, see [User Guide (ZH)](./docs/USER_GUIDE.md).
+4. **Verify real playback**: Confirm the submission status in Overview, check LSPosed logs (`Hooks installed` on clean load), and verify with actual playback transitions. For recipes and troubleshooting, see [User Guide](./docs/en/USER_GUIDE.md).
 
 <details>
 <summary><b>Quick Reference: Gain Matrix, Safety Gates & Schema 1 Bounds</b></summary>
@@ -166,7 +166,7 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 <a id="build-from-source"></a>
 ## Build & Test from Source
 
-`vendor/maven/` pins `libxposed 102.0.0` AARs and POM metadata; the first local build fetches remaining AndroidX / Kotlin dependencies from Google Maven and Maven Central. Full cross-platform instructions and the local-signing release pipeline are documented in [Development Guide (ZH)](./docs/DEVELOPMENT.md).
+`vendor/maven/` pins `libxposed 102.0.0` AARs and POM metadata; the first local build fetches remaining AndroidX / Kotlin dependencies from Google Maven and Maven Central. Full cross-platform instructions and the GitHub Actions cloud-signing release pipeline are documented in [Development Guide](./docs/en/DEVELOPMENT.md).
 
 | Toolchain / Dependency | Pinned Version |
 | --- | --- |
@@ -204,7 +204,7 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - [x] **Material 3 Expressive Five-Screen UI & Motion (`preview.5`–`preview.8`)**: Dynamic theming, adaptive rail/bar, grouped corner shapes, reciprocal tab slide, live reduced-motion observer, inert exit isolation, and single-language localized app naming
 - [x] **Initial Formal Release & Documentation Overhaul (`v2.0.0`)**: Standalone ARM64/ARMv7a packages, draft-first release workflow, single-source-of-truth docs, and bilingual README portal
 - [x] **Phase 3 Engineering, CI/CD & Runtime Hardening**: GitHub Actions 4-stage CI + ephemeral Secrets signing release pipeline, `.gitattributes` (LF), zero-flicker `PolicyRuntime` periodic refresh, boot-time readiness check + exponential backoff, single-rule identity isolation with `PolicyRuntimeTest`, shared-UID source blocking, O(N) scan + lazy LRU avatars, unified wide margins, and localized `Models.kt` validation errors
-- [ ] **Upcoming Priorities (see [`docs/ROADMAP.md`](./docs/ROADMAP.md))**:
+- [ ] **Upcoming Priorities (see [`docs/en/ROADMAP.md`](./docs/en/ROADMAP.md))**:
   - **P0 Physical-Device Regression**: Probe-free audible & cold-boot testing, gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation.
 
 ---
@@ -212,19 +212,20 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 <a id="documentation"></a>
 ## Documentation
 
-> Note: Detailed technical documents under `docs/` are currently authored in Simplified Chinese.
+> Complete English documentation lives under [`docs/en/`](./docs/en/), cleanly separated from Simplified Chinese documentation under [`docs/zh/`](./docs/zh/).
 
 | Document | Audience | Summary |
 | --- | --- | --- |
-| [User Guide & FAQ](./docs/USER_GUIDE.md) | Users | Setup, scope troubleshooting, real-world recipes, switch semantics, and FAQ |
-| [Audio Focus Design](./docs/AUDIO_FOCUS_DESIGN.md) | Architects / Devs | Dual-hook sequence, safety gates, runtime lifecycle, and known engineering boundaries |
-| [UI Architecture](./docs/UI_ARCHITECTURE.md) | Architects / Devs | M3E visual system, state ownership, motion topology, exit isolation, and i18n |
-| [Compatibility & Verification](./docs/COMPATIBILITY.md) | Users / Testers | API 32–37 matrix, AOSP evidence, test boundaries, and regression checklist |
-| [DSP Coexistence Boundaries](./docs/DSP_COMPATIBILITY.md) | Power Users / Devs | ViPER4Android / ViPERFX_RE static audit, hard constraints, and coexistence matrix |
-| [Development & Release Guide](./docs/DEVELOPMENT.md) | Contributors | Toolchain baseline, local build/test commands, Windows caveats, and release pipeline |
-| [Roadmap](./docs/ROADMAP.md) | Everyone | Completed milestones and P0–P3 engineering priorities |
-| [Changelog](./CHANGELOG.md) | Everyone | `v2.0.0` and preview milestone history (linking [v2.0.0 Release Notes](./docs/releases/v2.0.0.md)) |
-| [Historical Archive](./docs/archive/README.md) | Audit / Provenance | Preserved `preview.3`–`preview.8` and `v2.0.0` process records |
+| [User Guide & FAQ](./docs/en/USER_GUIDE.md) | Users | Setup, scope troubleshooting, real-world recipes, switch semantics, and FAQ |
+| [Audio Focus Design](./docs/en/AUDIO_FOCUS_DESIGN.md) | Architects / Devs | Dual-hook sequence, safety gates, runtime lifecycle, and engineering boundaries |
+| [UI Architecture](./docs/en/UI_ARCHITECTURE.md) | Architects / Devs | M3E visual system, state ownership, motion topology, exit isolation, and i18n |
+| [Compatibility & Verification](./docs/en/COMPATIBILITY.md) | Users / Testers | API 32–37 matrix, AOSP evidence, test boundaries, and regression checklist |
+| [DSP Coexistence Boundaries](./docs/en/DSP_COMPATIBILITY.md) | Power Users / Devs | ViPER4Android / ViPERFX_RE static audit, hard constraints, and coexistence matrix |
+| [Debug P0 Telemetry Guide](./docs/en/DEBUG_TELEMETRY.md) | Testers / Devs | Compile-time isolated Debug telemetry, `FW_P0_V1` schema, and host oracle tools |
+| [Development & Release Guide](./docs/en/DEVELOPMENT.md) | Contributors | Toolchain baseline, local build/test commands, CI gates, and cloud-signing releases |
+| [Roadmap](./docs/en/ROADMAP.md) | Everyone | Completed milestones and P0–P3 engineering priorities |
+| [Changelog (ZH)](./CHANGELOG.md) | Everyone | `v2.0.0` and milestone history (linking [v2.0.0 Release Notes](./docs/releases/v2.0.0.md)) |
+| [Historical Archive (ZH)](./docs/archive/README.md) | Audit / Provenance | Preserved `preview.3`–`preview.8` and `v2.0.0` process records |
 
 ---
 

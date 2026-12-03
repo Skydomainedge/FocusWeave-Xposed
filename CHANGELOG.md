@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### Documentation (Bilingual Detailed Docs)
+- **详尽文档中英分目录与完整英文镜像**：
+  - 将全部 8 篇详尽中文文档迁入 [`docs/zh/`](docs/zh/)，并在 [`docs/en/`](docs/en/) 补齐 1:1 完整英文镜像（`USER_GUIDE.md`、`AUDIO_FOCUS_DESIGN.md`、`UI_ARCHITECTURE.md`、`COMPATIBILITY.md`、`DSP_COMPATIBILITY.md`、`DEBUG_TELEMETRY.md`、`DEVELOPMENT.md`、`ROADMAP.md`），彻底避免中英文文档混杂在同一目录；
+  - 为双语文档页首补充互切导航，更新 [`README.md`](README.md)、[`README_EN.md`](README_EN.md) 与 [`docs/archive/`](docs/archive/README.md) 链接；
+  - 升级 [`tools/verify_docs.py`](tools/verify_docs.py) 强制校验 `docs/` 根目录无散落 `.md`、`docs/zh/` 与 `docs/en/` 文件集 1:1 对齐及全仓文档相对链接有效性。
+
 ### Client Hardening & Kotlin JUnit Suite (Phase 4A)
 - **客户端微边界加固**：
   - 抽离共享有界 LRU 图标缓存 [`AppIconCache.kt`](app/src/main/java/io/github/focusweave/ui/components/AppIconCache.kt) 并在 `FocusRepository` 的 `ACTION_PACKAGE_REPLACED` / `ACTION_PACKAGE_REMOVED` / `ACTION_PACKAGE_ADDED` 广播接收中按包名驱逐且递增版本 epoch，确保应用原地升级（同 UID）更换图标后界面即时刷新且并发旧解码不会回写污染；
@@ -21,7 +27,7 @@
   - 新增仅在 Debug 变体编译存在的 [`DebugTelemetryBridge.kt`](app/src/debug/java/io/github/focusweave/ui/debug/DebugTelemetryBridge.kt) 及双语 Debug 字符串资源，在概览页底部提供默认折叠的只读应用侧状态/事件环形缓冲预览与剪贴板一键复制（零新增权限、零 `ProcessBuilder`/`ACTION_SEND`），并补齐 `FocusTelemetryTest.java` 与 `DebugClientLogTest.kt`。
 - **Release 零泄漏硬门禁与主机 P0 对账工具链**：
   - 升级 [`tools/verify_apk.py`](tools/verify_apk.py)：默认严格模式强制拦截 Release APK 中任何 `FocusTelemetry`、`ui/debug/`、`FocusWeaveP0`、`FW_P0_V1`、`FocusWeave-p0log` 残留并校验编译期二进制清单无权限扩张；新增显式 `--allow-debug-telemetry` 仅用于 `ci.yml` 校验 Debug 采集包；
-  - 新增零第三方依赖主机采集脚本 [`tools/collect_p0_log.py`](tools/collect_p0_log.py)、离线预言机对账与 `P0-01`~`P0-10` 报告生成器 [`tools/analyze_p0_session.py`](tools/analyze_p0_session.py)、工具自测 [`tests/test_p0_tools.py`](tests/test_p0_tools.py) 及正式操作手册 [`docs/DEBUG_TELEMETRY.md`](docs/DEBUG_TELEMETRY.md)，同步更新 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)、[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) 与 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+  - 新增零第三方依赖主机采集脚本 [`tools/collect_p0_log.py`](tools/collect_p0_log.py)、离线预言机对账与 `P0-01`~`P0-10` 报告生成器 [`tools/analyze_p0_session.py`](tools/analyze_p0_session.py)、工具自测 [`tests/test_p0_tools.py`](tests/test_p0_tools.py) 及正式操作手册 [`docs/zh/DEBUG_TELEMETRY.md`](docs/zh/DEBUG_TELEMETRY.md)，同步更新 [`docs/zh/DEVELOPMENT.md`](docs/zh/DEVELOPMENT.md)、[`docs/zh/COMPATIBILITY.md`](docs/zh/COMPATIBILITY.md) 与 [`docs/zh/ROADMAP.md`](docs/zh/ROADMAP.md)。
 
 ### CI/CD & Tooling (Phase 3A)
 - **GitHub Actions 四层 CI 与云端签名发布流水线**：
@@ -44,9 +50,9 @@
 ### Documentation
 - **文档体系重构（阶段一 & 阶段二）**：
   - 归档 9 份 `preview` 阶段历史过程记录、内部合同与 Skill 日志至 [`docs/archive/`](docs/archive/README.md)；
-  - 整合 `preview.5`–`preview.8` 零散增量文档为单一权威规范 [`docs/UI_ARCHITECTURE.md`](docs/UI_ARCHITECTURE.md)；
-  - 勘误并同步 [`docs/AUDIO_FOCUS_DESIGN.md`](docs/AUDIO_FOCUS_DESIGN.md)（修正 `FinalDiagnostics` 为同步限频模型、补充双 Hook 时序图与实审工程边界）、[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md)（统一 API 36 有限验证状态与完整测试套件表）、[`docs/DSP_COMPATIBILITY.md`](docs/DSP_COMPATIBILITY.md)（清理本机绝对路径）及 [`docs/ROADMAP.md`](docs/ROADMAP.md)；
-  - 新增用户指南 [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md)、开发与发版手册 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) 与本变更日志；
+  - 整合 `preview.5`–`preview.8` 零散增量文档为单一权威规范 [`docs/zh/UI_ARCHITECTURE.md`](docs/zh/UI_ARCHITECTURE.md)；
+  - 勘误并同步 [`docs/zh/AUDIO_FOCUS_DESIGN.md`](docs/zh/AUDIO_FOCUS_DESIGN.md)（修正 `FinalDiagnostics` 为同步限频模型、补充双 Hook 时序图与实审工程边界）、[`docs/zh/COMPATIBILITY.md`](docs/zh/COMPATIBILITY.md)（统一 API 36 有限验证状态与完整测试套件表）、[`docs/zh/DSP_COMPATIBILITY.md`](docs/zh/DSP_COMPATIBILITY.md)（清理本机绝对路径）及 [`docs/zh/ROADMAP.md`](docs/zh/ROADMAP.md)；
+  - 新增用户指南 [`docs/zh/USER_GUIDE.md`](docs/zh/USER_GUIDE.md)、开发与发版手册 [`docs/zh/DEVELOPMENT.md`](docs/zh/DEVELOPMENT.md) 与本变更日志；
   - 重构 [`README.md`](README.md) 并同步新增英文主页 [`README_EN.md`](README_EN.md)，补充完整的 AI 协作交接链路声明。
 
 ---

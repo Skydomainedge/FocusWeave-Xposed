@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that active Markdown documentation contains no broken relative file links."""
+"""Verify bilingual docs separation (docs/zh vs docs/en) and check all relative Markdown links."""
 from pathlib import Path
 import re
 import sys
@@ -8,20 +8,48 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 LINK_RE = re.compile(r'!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 
-ACTIVE_DOCS = [
-    ROOT / 'README.md',
-    ROOT / 'README_EN.md',
-    ROOT / 'CHANGELOG.md',
-    ROOT / 'THIRD_PARTY_NOTICES.md',
-]
-ACTIVE_DOCS.extend(sorted((ROOT / 'docs').glob('*.md')))
-ACTIVE_DOCS.extend(sorted((ROOT / 'docs/releases').glob('*.md')))
+ZH_DIR = ROOT / 'docs/zh'
+EN_DIR = ROOT / 'docs/en'
+
+
+def collect_active_docs() -> tuple[list[Path], list[str]]:
+    errors: list[str] = []
+    # Enforce strict language directory separation: no loose Markdown docs directly under docs/.
+    stray_root_docs = sorted((ROOT / 'docs').glob('*.md'))
+    for p in stray_root_docs:
+        errors.append(f'stray doc directly under docs/ (must live in docs/zh/ or docs/en/): {p.relative_to(ROOT)}')
+
+    zh_docs = sorted(ZH_DIR.glob('*.md'))
+    en_docs = sorted(EN_DIR.glob('*.md'))
+    zh_names = {p.name for p in zh_docs}
+    en_names = {p.name for p in en_docs}
+    if not zh_names:
+        errors.append('docs/zh/ contains no Markdown documents')
+    if zh_names != en_names:
+        missing_en = sorted(zh_names - en_names)
+        missing_zh = sorted(en_names - zh_names)
+        if missing_en:
+            errors.append(f'missing English mirrors in docs/en/: {", ".join(missing_en)}')
+        if missing_zh:
+            errors.append(f'missing Chinese mirrors in docs/zh/: {", ".join(missing_zh)}')
+
+    active = [
+        ROOT / 'README.md',
+        ROOT / 'README_EN.md',
+        ROOT / 'CHANGELOG.md',
+        ROOT / 'THIRD_PARTY_NOTICES.md',
+    ]
+    active.extend(zh_docs)
+    active.extend(en_docs)
+    active.extend(sorted((ROOT / 'docs/releases').glob('*.md')))
+    active.extend(sorted((ROOT / 'docs/archive').glob('*.md')))
+    return active, errors
 
 
 def main() -> int:
+    active_docs, errors = collect_active_docs()
     checked = 0
-    errors = []
-    for doc in ACTIVE_DOCS:
+    for doc in active_docs:
         if not doc.is_file():
             errors.append(f'missing expected active doc: {doc.relative_to(ROOT)}')
             continue
@@ -43,7 +71,9 @@ def main() -> int:
         for err in errors:
             print('FAIL:', err, file=sys.stderr)
         return 1
-    print(f'PASS docs link check: {len(ACTIVE_DOCS)} files, {checked} relative links verified')
+    zh_count = len(list(ZH_DIR.glob('*.md')))
+    en_count = len(list(EN_DIR.glob('*.md')))
+    print(f'PASS docs check: {len(active_docs)} files ({zh_count} zh / {en_count} en mirrored), {checked} relative links verified')
     return 0
 
 

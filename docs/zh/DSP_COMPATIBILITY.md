@@ -1,5 +1,7 @@
 # FocusWeave DSP 共存审计与验收边界
 
+**简体中文** · [English](../en/DSP_COMPATIBILITY.md)
+
 本文档基于固定上游源码提交的静态审计与产品硬约束，**不是真机共存兼容性证明**。FocusWeave 采用 Modern libxposed API 102，仅在 framework 焦点损失决策处实施精细规则，与 ViPER 等音效模块的注册、挂载及 PCM 软件处理层保持职责分离。**截至 `v2.0.0`，所有 DSP 共存场景及完整听感均尚未通过真机验证。**
 
 ---

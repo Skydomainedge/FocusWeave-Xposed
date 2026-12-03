@@ -1,5 +1,7 @@
 # FocusWeave 兼容性与验证边界
 
+**简体中文** · [English](../en/COMPATIBILITY.md)
+
 ## 1. 声明口径
 
 本文档汇总 `v2.0.0` 当前的 API 适配矩阵、AOSP 静态源码证据、自动化测试覆盖范围与真机验证状态，作为项目兼容声明的**单一权威依据**。
@@ -28,7 +30,7 @@
 
 ### 已有单机有限证据摘要（API 36 · `preview.3`）
 
-在 OnePlus PJZ110（Android 16 / API 36，`2.0.0-preview.3` / `versionCode 20002`）上曾通过临时探针采集到连续 15 分钟无丢行的持久模块日志（详细归档见 [preview3-device-acceptance.md](archive/preview3-device-acceptance.md)）：
+在 OnePlus PJZ110（Android 16 / API 36，`2.0.0-preview.3` / `versionCode 20002`）上曾通过临时探针采集到连续 15 分钟无丢行的持久模块日志（详细归档见 [preview3-device-acceptance.md](../archive/preview3-device-acceptance.md)）：
 
 - **已观察通过的核心路径**：`isSystemServer=true`、`INSTALL_OK`、远程配置多次发布与身份映射加载正常；Spotify 与 B 站之间普通媒体 `GAIN` 的 `KEEP_COMMITTED`（11 次，含受打断保护 9 次与主动礼让 2 次）及独立放行对照 `PASS`（9 次，涵盖 `SOURCE_MISMATCH` / `RULE_NOT_ENABLED` / `POLICY_DEFAULT`）与 `dumpsys` 记录吻合；全程无 `INSTALL_FAIL`、`DISARM` 或 `SYSTEM_THROW`。
 - **已观察到的启动异常**：`preview.3` / `v2.0.0` 开机首次刷新曾触发 `RECEIVER` 阶段 `InvocationTargetException(NullPointerException)` 并于约 30 秒后自动恢复；当前源码已通过系统服务就绪探测与 `1s→16s` 退避重试在单元测试层修复，仍待真机冷启动复测。
@@ -38,7 +40,7 @@
 
 ## 3. AOSP 静态源码证据与官方规范
 
-`tests/aosp/` 保存了带首行 `SOURCE` URL 的 AOSP 源码快照，由 [`tests/verify-aosp.py`](../tests/verify-aosp.py) 执行离线断言。以下链接均指向固定 release tag 下的 `services/core/java/com/android/server/audio/`：
+`tests/aosp/` 保存了带首行 `SOURCE` URL 的 AOSP 源码快照，由 [`tests/verify-aosp.py`](../../tests/verify-aosp.py) 执行离线断言。以下链接均指向固定 release tag 下的 `services/core/java/com/android/server/audio/`：
 
 - [API 32 FocusRequester (`android-12.1.0_r1`)](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-12.1.0_r1/services/core/java/com/android/server/audio/FocusRequester.java)
 - [API 33 FocusRequester (`android-13.0.0_r1`)](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-13.0.0_r1/services/core/java/com/android/server/audio/FocusRequester.java)

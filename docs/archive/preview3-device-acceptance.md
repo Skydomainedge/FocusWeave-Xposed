@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/DEVICE_ACCEPTANCE.md`）：记录 `2.0.0-preview.3` 有探针版本的单机核心日志验收与探针拆除约束。当前兼容状态与全量待测矩阵请见 [COMPATIBILITY.md](../COMPATIBILITY.md)。
+> **历史归档文件**（原 `docs/DEVICE_ACCEPTANCE.md`）：记录 `2.0.0-preview.3` 有探针版本的单机核心日志验收与探针拆除约束。当前兼容状态与全量待测矩阵请见 [COMPATIBILITY.md](../zh/COMPATIBILITY.md)。
 
 # preview.3 设备日志有限核心验收
 

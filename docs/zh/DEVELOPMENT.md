@@ -1,12 +1,14 @@
 # FocusWeave 开发、构建与发布手册
 
+**简体中文** · [English](../en/DEVELOPMENT.md)
+
 > 本文档面向开发者与项目维护者，说明工具链版本、本地构建、四层自动化测试、APK 静态验包以及 GitHub Actions CI/CD 云端签名发布流水线。
 
 ---
 
 ## 1. 固定工具链与依赖基线
 
-当前仓库在 [`build.gradle`](../build.gradle)、[`app/build.gradle`](../app/build.gradle)、[`gradle/wrapper/gradle-wrapper.properties`](../gradle/wrapper/gradle-wrapper.properties) 与 [`settings.gradle`](../settings.gradle) 中固定以下版本：
+当前仓库在 [`build.gradle`](../../build.gradle)、[`app/build.gradle`](../../app/build.gradle)、[`gradle/wrapper/gradle-wrapper.properties`](../../gradle/wrapper/gradle-wrapper.properties) 与 [`settings.gradle`](../../settings.gradle) 中固定以下版本：
 
 | 工具 / 依赖 | 固定版本 | 说明 |
 | --- | --- | --- |
@@ -19,8 +21,8 @@
 | Compose Material 3 | `1.5.0` | 使用公共 `MaterialExpressiveTheme` 与 `motionScheme` |
 | `io.github.libxposed` | `102.0.0` | `api` 为 `compileOnly`，`service` 与 `interface` 锁定于 `vendor/maven/` |
 
-- **Vendored libxposed 工件**：`vendor/maven/` 内保存了 `api`、`service`、`interface` `102.0.0` 的 AAR 与 POM 元数据，校验和记录在 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。其余 AndroidX / Kotlin 依赖从 `google()` 与 `mavenCentral()` 解析。
-- **跨平台行尾规范**：仓库根目录已配置 [`.gitattributes`](../.gitattributes) 锁定全仓文本文件为 LF（仅 `*.bat` 使用 CRLF），Windows / Linux / macOS 克隆后行为一致。
+- **Vendored libxposed 工件**：`vendor/maven/` 内保存了 `api`、`service`、`interface` `102.0.0` 的 AAR 与 POM 元数据，校验和记录在 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。其余 AndroidX / Kotlin 依赖从 `google()` 与 `mavenCentral()` 解析。
+- **跨平台行尾规范**：仓库根目录已配置 [`.gitattributes`](../../.gitattributes) 锁定全仓文本文件为 LF（仅 `*.bat` 使用 CRLF），Windows / Linux / macOS 克隆后行为一致。
 
 ---
 
@@ -40,7 +42,7 @@ Windows PowerShell 下将 `./gradlew` 替换为 `.\gradlew.bat`。
 
 ### 条件发布签名（环境变量驱动）
 
-[`app/build.gradle`](../app/build.gradle) 通过环境变量条件挂载 `signingConfigs.release`：
+[`app/build.gradle`](../../app/build.gradle) 通过环境变量条件挂载 `signingConfigs.release`：
 - **未设置环境变量时**：自动回退为未签名 Release 构建（外部贡献者零门槛构建验证）。
 - **同时提供全部 4 个环境变量时**：自动签名输出 `app-arm64-v8a-release.apk` 与 `app-armeabi-v7a-release.apk`：
   - `SIGNING_KEYSTORE_PATH`
@@ -48,7 +50,7 @@ Windows PowerShell 下将 `./gradlew` 替换为 `.\gradlew.bat`。
   - `SIGNING_KEY_ALIAS`
   - `SIGNING_KEY_PASSWORD`
 - 若仅配置了其中部分环境变量或密钥文件不存在，Gradle 将直接失败阻断，防止静默产出未签名包。
-- 仓库不包含任何签名密钥或 Keystore 文件（`*.jks` / `*.keystore` / `.signing/` / `*.pem` / `*.key` 均已列入 [`.gitignore`](../.gitignore)）。
+- 仓库不包含任何签名密钥或 Keystore 文件（`*.jks` / `*.keystore` / `.signing/` / `*.pem` / `*.key` 均已列入 [`.gitignore`](../../.gitignore)）。
 
 ### ABI 拆分产物说明
 
@@ -60,7 +62,7 @@ Windows PowerShell 下将 `./gradlew` 替换为 `.\gradlew.bat`。
 
 ## 3. 四层自动化测试与静态验证套件
 
-仓库测试与验收分为 4 个独立层级，**每一层级只证明其自身边界，不互相替代**，且已全部接入 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)：
+仓库测试与验收分为 4 个独立层级，**每一层级只证明其自身边界，不互相替代**，且已全部接入 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)：
 
 ### 3.1 静态契约、AOSP 断言、P0 工具单测与文档链接检查
 
@@ -71,10 +73,10 @@ python3 -E tests/test_p0_tools.py
 python3 -E tools/verify_docs.py
 ```
 
-- [`tests/verify-aosp.py`](../tests/verify-aosp.py)：对 `tests/aosp/` 中的 API 32–36 官方源码快照执行离线结构断言。
-- [`tests/verify-ui.py`](../tests/verify-ui.py)：校验 Modern Xposed API 102 元数据（`scope.list=system`、`ExceptionMode.PASSTHROUGH`、无 `requestAudioFocus` Hook、无探针残留、单权限 `QUERY_ALL_PACKAGES`）、Release 编译期空桩隔离、路由与状态所有权、退场隔离、动效与圆角、自适应图标以及 `src/main` 与 `src/debug` 中英双语资源键与占位符 100% 对齐。
-- [`tests/test_p0_tools.py`](../tests/test_p0_tools.py)：校验主机侧 [`tools/collect_p0_log.py`](../tools/collect_p0_log.py) 脱敏/过滤与 [`tools/analyze_p0_session.py`](../tools/analyze_p0_session.py) 流完整性、安全门预言机及 `P0-01`~`P0-10` 判定逻辑。
-- [`tools/verify_docs.py`](../tools/verify_docs.py)：校验活跃 Markdown 文档中的相对链接有效性。
+- [`tests/verify-aosp.py`](../../tests/verify-aosp.py)：对 `tests/aosp/` 中的 API 32–36 官方源码快照执行离线结构断言。
+- [`tests/verify-ui.py`](../../tests/verify-ui.py)：校验 Modern Xposed API 102 元数据（`scope.list=system`、`ExceptionMode.PASSTHROUGH`、无 `requestAudioFocus` Hook、无探针残留、单权限 `QUERY_ALL_PACKAGES`）、Release 编译期空桩隔离、路由与状态所有权、退场隔离、动效与圆角、自适应图标以及 `src/main` 与 `src/debug` 中英双语资源键与占位符 100% 对齐。
+- [`tests/test_p0_tools.py`](../../tests/test_p0_tools.py)：校验主机侧 [`tools/collect_p0_log.py`](../../tools/collect_p0_log.py) 脱敏/过滤与 [`tools/analyze_p0_session.py`](../../tools/analyze_p0_session.py) 流完整性、安全门预言机及 `P0-01`~`P0-10` 判定逻辑。
+- [`tools/verify_docs.py`](../../tools/verify_docs.py)：校验 `docs/zh/` 与 `docs/en/` 严格分离且 1:1 文件名对齐、禁止 `docs/` 根目录散落 `.md`，并检查活跃 Markdown 文档中的全部相对链接有效性。
 
 ### 3.2 纯 JDK 后端、编解码、模拟 Hook、Debug 遥测与 UI 逻辑测试
 
@@ -115,9 +117,9 @@ python3 tools/verify_apk.py path/to/FocusWeave-arm64-v8a.apk path/to/FocusWeave-
 python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/app-arm64-v8a-debug.apk app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
 ```
 
-[`tools/verify_apk.py`](../tools/verify_apk.py) 校验：ZIP 成员无重复且无路径穿越、ZIP CRC 完整、二进制 `AndroidManifest.xml` 无违规权限扩张（仅保留 `QUERY_ALL_PACKAGES`）、`META-INF/xposed/{java_init.list,scope.list,module.prop}` 严格匹配、`assets/xposed_init` 不存在、解析全部 `classes*.dex` 确认 `FocusModule` 继承 `XposedModule` 且具公开无参构造、无 `libxposed/api` 或 `de/robv/android/xposed` 类被误打包、无历史临时探针残留、Release 包 100% 零 `FocusTelemetry`/`ui/debug`/`FocusWeaveP0`/`FW_P0_V1` 残留、原生库仅允许 `libandroidx.graphics.path.so`。
+[`tools/verify_apk.py`](../../tools/verify_apk.py) 校验：ZIP 成员无重复且无路径穿越、ZIP CRC 完整、二进制 `AndroidManifest.xml` 无违规权限扩张（仅保留 `QUERY_ALL_PACKAGES`）、`META-INF/xposed/{java_init.list,scope.list,module.prop}` 严格匹配、`assets/xposed_init` 不存在、解析全部 `classes*.dex` 确认 `FocusModule` 继承 `XposedModule` 且具公开无参构造、无 `libxposed/api` 或 `de/robv/android/xposed` 类被误打包、无历史临时探针残留、Release 包 100% 零 `FocusTelemetry`/`ui/debug`/`FocusWeaveP0`/`FW_P0_V1` 残留、原生库仅允许 `libandroidx.graphics.path.so`。
 
-> Debug 专用 P0 实机信息采集与自动化对账工具（[`tools/collect_p0_log.py`](../tools/collect_p0_log.py)、[`tools/analyze_p0_session.py`](../tools/analyze_p0_session.py)）的详细操作步骤请参阅 **[DEBUG_TELEMETRY.md](DEBUG_TELEMETRY.md)**。
+> Debug 专用 P0 实机信息采集与自动化对账工具（[`tools/collect_p0_log.py`](../../tools/collect_p0_log.py)、[`tools/analyze_p0_session.py`](../../tools/analyze_p0_session.py)）的详细操作步骤请参阅 **[DEBUG_TELEMETRY.md](DEBUG_TELEMETRY.md)**。
 
 ---
 
@@ -125,8 +127,8 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 
 仓库已全面迁移至 **GitHub Actions** 双工作流，彻底告别本地 chroot 手工构建与临时二进制传输分支：
 
-- **持续集成 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)**：在每次向 `master` 推送、提 PR 或手动触发时，自动安装 `platforms;android-37.0` 与 `build-tools;37.0.0`，串联执行全部四层验证并上传测试 APK 与 Lint 报告制品。
-- **云端签名发布 [`.github/workflows/release.yml`](../.github/workflows/release.yml)**：支持推送版本 Tag（`v*.*.*`）自动发布或 `workflow_dispatch` 手动演练/发布。
+- **持续集成 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)**：在每次向 `master` 推送、提 PR 或手动触发时，自动安装 `platforms;android-37.0` 与 `build-tools;37.0.0`，串联执行全部四层验证并上传测试 APK 与 Lint 报告制品。
+- **云端签名发布 [`.github/workflows/release.yml`](../../.github/workflows/release.yml)**：支持推送版本 Tag（`v*.*.*`）自动发布或 `workflow_dispatch` 手动演练/发布。
 
 ### 4.1 仓库 Secrets 配置规范
 
@@ -144,7 +146,7 @@ python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/
 
 1. **无密钥手动演练（Dry-Run）**：在 Actions 页面手动触发 `Release` 工作流并保持 `publish=false`；即使尚未配置签名 Secrets，也会执行全量门禁、未签名编译、`verify_apk.py` 与 16 KB 对齐校验并上传演练制品，不会创建 GitHub Release。
 2. **正式版本发版**：
-   - 更新 [`app/build.gradle`](../app/build.gradle) 的 `versionCode` / `versionName`、[`CHANGELOG.md`](../CHANGELOG.md) 以及可选的 `docs/releases/v<version>.md`；
+   - 更新 [`app/build.gradle`](../../app/build.gradle) 的 `versionCode` / `versionName`、[`CHANGELOG.md`](../../CHANGELOG.md) 以及可选的 `docs/releases/v<version>.md`；
    - 推送与 `versionName` 严格匹配的源码 Tag（如 `git tag -s v2.1.0 && git push origin v2.1.0`）；
    - `release.yml` 自动完成：校验 Tag 格式与 `versionName` 一致且不覆盖已有 Release → 全量门禁（静态契约 + 纯 JDK 单测 + Lint）→ 临时解码 Keystore 并签名编译双 ABI Release APK → 立即擦除临时密钥 → `verify_apk.py` + `zipalign -c -P 16 -v 4` + `apksigner verify --verbose --print-certs`（与可选指纹锁定）→ 生成 `build-receipt.json` 与 `SHA256SUMS` → Draft-First 创建 Release 并上传全部校验资产后转正发布。
 

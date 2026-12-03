@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/UI_DESIGN.md`）：`preview.5/6` 时期的过渡索引。当前现行 UI 规范已整合至 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+> **历史归档文件**（原 `docs/UI_DESIGN.md`）：`preview.5/6` 时期的过渡索引。当前现行 UI 规范已整合至 [UI_ARCHITECTURE.md](../zh/UI_ARCHITECTURE.md)。
 
 # UI设计当前入口
 

@@ -26,4 +26,4 @@ AOSP framework source snapshots under tests/aosp are Apache-2.0; original copyri
 
 Kotlin / kotlinx.coroutines: JetBrains, Apache-2.0. Gradle wrapper: Gradle, Apache-2.0. Maven POM and bundled notices remain authoritative for their individual artifacts.
 
-The ViPER repositories are studied in docs/DSP_COMPATIBILITY.md; their implementations are not copied into this app and no ViPER native binary is bundled.
+The ViPER repositories are studied in docs/en/DSP_COMPATIBILITY.md (and docs/zh/DSP_COMPATIBILITY.md); their implementations are not copied into this app and no ViPER native binary is bundled.

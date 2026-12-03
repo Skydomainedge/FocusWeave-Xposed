@@ -1,5 +1,5 @@
 > [!NOTE]
-> **历史归档文件**（原 `docs/UI_TAB_SLIDE_PREVIEW7.md`）：`preview.7` 阶段性底栏横滑增量记录。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../UI_ARCHITECTURE.md)。
+> **历史归档文件**（原 `docs/UI_TAB_SLIDE_PREVIEW7.md`）：`preview.7` 阶段性底栏横滑增量记录。当前现行 UI 规范请见 [UI_ARCHITECTURE.md](../zh/UI_ARCHITECTURE.md)。
 
 # preview.7 · 底栏目的地对应整页横滑
 

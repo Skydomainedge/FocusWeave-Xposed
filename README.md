@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Xposed](https://img.shields.io/badge/Xposed-Modern%20API%20102-6366f1.svg)](#architecture)
 [![Android](https://img.shields.io/badge/Android-API%2032%E2%80%9336%20%2837%20Exp%29-3ddc84.svg)](#compatibility-status)
-[![UI](https://img.shields.io/badge/UI-Compose%20M3E-f59e0b.svg)](./docs/UI_ARCHITECTURE.md)
+[![UI](https://img.shields.io/badge/UI-Compose%20M3E-f59e0b.svg)](./docs/zh/UI_ARCHITECTURE.md)
 [![Based On](https://img.shields.io/badge/Based%20On-auag0%2FDisableAudioFocus-64748b.svg)](https://github.com/auag0/DisableAudioFocus)
 [![AI Collaboration](https://img.shields.io/badge/Vibe%20Coding-Eta%20%2B%20gpt--6.1--sol%20%E2%86%92%20Antigravity%20%2B%20Gemini%204%20Neon%20%28XHigh%29-8b5cf6.svg)](#ai-collaboration)
 
@@ -46,7 +46,7 @@
   - **保留 Android 15+ 焦点请求资格**：不 Hook `requestAudioFocus`，完整保留系统对 `targetSdk >= 35` 应用的顶部 / 前台服务（FGS）请求资格检查。
 - **零侵入 DSP 与音频底层隔离**
   - 不挂载 `/system`、`/vendor`、`/odm` 的 `audio_effects` / `soundfx` / `audio_policy`，不创建或劫持 `AudioEffect`，不修改 PCM、播放器音量、`VolumeShaper` 或媒体流总音量，不重启或终止 `audioserver`；
-  - 仅在焦点损失决策点工作，从架构职责上与 ViPER4Android 等软件 DSP 保持隔离（共存实测仍待验证，详见 [DSP 边界](./docs/DSP_COMPATIBILITY.md)）。
+  - 仅在焦点损失决策点工作，从架构职责上与 ViPER4Android 等软件 DSP 保持隔离（共存实测仍待验证，详见 [DSP 边界](./docs/zh/DSP_COMPATIBILITY.md)）。
 - **Material 3 Expressive 现代客户端界面**
   - 完整采用官方 Jetpack Compose Material 3 `1.5.0`（`MaterialExpressiveTheme` 动态明暗色、宽窄屏底栏/侧栏自适应、动态分组圆角、底栏双向整页横滑与层级视差动效）；
   - 内置系统动画缩放 `0` 实时监听、退场页输入与 TalkBack 无障碍隔离，以及完整中英双语资源（中文显示「焦点织控」，英文显示「FocusWeave」）。
@@ -61,7 +61,7 @@
 | **Android 12L–14（API 32–34）** | `API32_34_STABLE_LOSS`，总开关 + 有效规则 | AOSP 源码契约已离线断言 | 未测 |
 | **Android 15–16（API 35–36）** | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，保留 top/FGS 资格链 | AOSP loss 与资格链已断言 | API 36 有 `preview.3` 单机 Spotify/B站普通 `GAIN` 有限日志证据；**`v2.0.0` 无探针包及完整场景待独立回归** |
 | **Android 17（API 37）** | `API37_EXPERIMENTAL_UNVERIFIED`，**默认仅透传**，需显式开启 `experimental37` 且契约全匹配 | 暂无发布源码基线（未核验） | 未测（未宣称稳定支持） |
-| **DSP 共存 / 安全场景 / ARMv7a / UI 验收** | 零音频层侵入；独立双 ABI 分发 | 静态审计 + DEX 验包 + 源码契约 | 均未完成实机全量验收（详见 [兼容矩阵](./docs/COMPATIBILITY.md)） |
+| **DSP 共存 / 安全场景 / ARMv7a / UI 验收** | 零音频层侵入；独立双 ABI 分发 | 静态审计 + DEX 验包 + 源码契约 | 均未完成实机全量验收（详见 [兼容矩阵](./docs/zh/COMPATIBILITY.md)） |
 
 > [!WARNING]
 > **已知启动期边界与使用说明**  
@@ -142,7 +142,7 @@ flowchart TB
 1. **安装并启用模块**：安装 APK，在支持 **Modern API 102** 的 LSPosed 中启用「焦点织控 / FocusWeave」（**不要**同时启用旧版全局 DisableAudioFocus）。
 2. **正确勾选作用域并重启**：作用域勾选 **`system`（`system_server`）**，**不是 `android`**，也无需勾选具体音乐/视频应用；保存后**手动重启设备**。
 3. **配置应用规则**：打开应用 → 进入「应用」为播放器设置受打断保护、压低策略与触发来源（或为干扰源开启主动礼让）→ 开启单应用规则开关 → 返回「概览」开启**本地规则总开关**。
-4. **验证实际行为**：核对概览页「配置接口提交」状态与 LSPosed 日志（正常加载后可见 `Hooks installed`），再以真实播放切换验证效果。更多场景配方与排障见 [用户使用指南](./docs/USER_GUIDE.md)。
+4. **验证实际行为**：核对概览页「配置接口提交」状态与 LSPosed 日志（正常加载后可见 `Hooks installed`），再以真实播放切换验证效果。更多场景配方与排障见 [用户使用指南](./docs/zh/USER_GUIDE.md)。
 
 <details>
 <summary><b>展开速查：焦点 Gain 策略矩阵、安全门与 Schema 1 限制</b></summary>
@@ -166,7 +166,7 @@ flowchart TB
 <a id="build-from-source"></a>
 ## 源码构建与测试
 
-仓库 `vendor/maven/` 已锁定 `libxposed 102.0.0` 工件及元数据；首次本地构建仍需在线拉取 AndroidX / Kotlin 依赖。完整跨平台构建与发版指引请参阅 [开发与发布手册](./docs/DEVELOPMENT.md)。
+仓库 `vendor/maven/` 已锁定 `libxposed 102.0.0` 工件及元数据；首次本地构建仍需在线拉取 AndroidX / Kotlin 依赖。完整跨平台构建与发版指引请参阅 [开发与发布手册](./docs/zh/DEVELOPMENT.md)。
 
 | 工具 / 依赖 | 固定版本 |
 | --- | --- |
@@ -204,7 +204,7 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - [x] **Material 3 Expressive 五页重构与动效打磨（`preview.5`–`preview.8`）**：动态明暗色、宽窄屏自适应、动态分组圆角、底栏整页横滑、减动效实时监听、退场隔离与单语言双语命名
 - [x] **首个正式 Release 与文档体系现代化（`v2.0.0`）**：独立 ARM64 / ARMv7a 分发、安全发版流水线、文档单一真相源重构与双语门户建设
 - [x] **工程化基建与运行态稳定性加固（阶段三）**：GitHub Actions 四层 CI 门禁与云端签名发布流水线、`.gitattributes`（LF）、修复 `PolicyRuntime` 30s 周期刷新无闪烁与开机 `RECEIVER` 退避重试、单规则身份安全隔离与生产 `PolicyRuntimeTest`、共享 UID 来源拦截、O(N) 扫描与图标懒加载、宽屏边距统一及 `Models.kt` 校验本地化
-- [ ] **下一阶段重点演进（详见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)）**：
+- [ ] **下一阶段重点演进（详见 [`docs/zh/ROADMAP.md`](./docs/zh/ROADMAP.md)）**：
   - **P0 真机回归矩阵**：无探针版本独立听感与冷启动回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测。
 
 ---
@@ -212,15 +212,18 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 <a id="documentation"></a>
 ## 文档导航
 
+> 中文详尽文档位于 [`docs/zh/`](./docs/zh/)，英文完整镜像位于 [`docs/en/`](./docs/en/)，中英目录严格分离。
+
 | 文档 | 受众 | 内容概要 |
 | --- | --- | --- |
-| [使用指南与排障手册](./docs/USER_GUIDE.md) | 用户 | 安装配置、典型场景配方、开关语义与常见问题排查 |
-| [音频焦点设计](./docs/AUDIO_FOCUS_DESIGN.md) | 架构 / 开发者 | 双 Hook 协作时序、安全门、配置与运行态工程边界 |
-| [UI 架构与交互规范](./docs/UI_ARCHITECTURE.md) | 架构 / 开发者 | M3E 视觉、五页状态所有权、动效拓扑、退场隔离与双语规范 |
-| [兼容性与验证边界](./docs/COMPATIBILITY.md) | 用户 / 测试者 | API 32–37 适配矩阵、AOSP 证据、测试边界与待测清单 |
-| [DSP 共存审计与边界](./docs/DSP_COMPATIBILITY.md) | 进阶用户 / 开发者 | ViPER4Android / ViPERFX_RE 静态审计、零侵入硬约束与待测矩阵 |
-| [开发、构建与发布手册](./docs/DEVELOPMENT.md) | 贡献者 / 维护者 | 工具链基线、本地构建/测试命令、Windows 注意事项与安全发版流程 |
-| [演进路线图](./docs/ROADMAP.md) | 全部读者 | 已完成里程碑与 P0–P3 后续优先级规划 |
+| [使用指南与排障手册](./docs/zh/USER_GUIDE.md) | 用户 | 安装配置、典型场景配方、开关语义与常见问题排查 |
+| [音频焦点设计](./docs/zh/AUDIO_FOCUS_DESIGN.md) | 架构 / 开发者 | 双 Hook 协作时序、安全门、配置与运行态工程边界 |
+| [UI 架构与交互规范](./docs/zh/UI_ARCHITECTURE.md) | 架构 / 开发者 | M3E 视觉、五页状态所有权、动效拓扑、退场隔离与双语规范 |
+| [兼容性与验证边界](./docs/zh/COMPATIBILITY.md) | 用户 / 测试者 | API 32–37 适配矩阵、AOSP 证据、测试边界与待测清单 |
+| [DSP 共存审计与边界](./docs/zh/DSP_COMPATIBILITY.md) | 进阶用户 / 开发者 | ViPER4Android / ViPERFX_RE 静态审计、零侵入硬约束与待测矩阵 |
+| [Debug 专用 P0 采集手册](./docs/zh/DEBUG_TELEMETRY.md) | 测试者 / 开发者 | 编译期隔离 Debug 遥测、`FW_P0_V1` Schema 与主机预言机对账工具 |
+| [开发、构建与发布手册](./docs/zh/DEVELOPMENT.md) | 贡献者 / 维护者 | 工具链基线、本地构建/测试命令、CI 门禁与云端签名发版流程 |
+| [演进路线图](./docs/zh/ROADMAP.md) | 全部读者 | 已完成里程碑与 P0–P3 后续优先级规划 |
 | [变更日志](./CHANGELOG.md) | 全部读者 | `v2.0.0` 与历史预览版演进记录（含 [v2.0.0 Release Notes](./docs/releases/v2.0.0.md)） |
 | [历史过程文档归档](./docs/archive/README.md) | 审计 / 溯源 | `preview.3`–`preview.8` 及 `v2.0.0` 阶段性历史验收与过程回执 |
 

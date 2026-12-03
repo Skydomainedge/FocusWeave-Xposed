@@ -1,5 +1,7 @@
 # FocusWeave 使用指南与排障手册
 
+**简体中文** · [English](../en/USER_GUIDE.md)
+
 > 本文档面向普通用户，覆盖安装、LSPosed 作用域配置、典型场景规则配方、各项开关语义以及常见问题排查。  
 > 若需了解双 Hook 实现原理，请参阅 [AUDIO_FOCUS_DESIGN.md](AUDIO_FOCUS_DESIGN.md)；若需查询版本支持与真机验证状态，请参阅 [COMPATIBILITY.md](COMPATIBILITY.md)。
 
