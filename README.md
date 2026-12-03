@@ -1,5 +1,13 @@
 <div align="center">
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/zh/hero-banner-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/zh/hero-banner-light.webp">
+    <img alt="FocusWeave（焦点织控）— 基于 Modern libxposed API 102 的按应用 Android 音频焦点仲裁模块" src="docs/assets/zh/hero-banner-light.webp" width="100%">
+  </picture>
+</p>
+
 # FocusWeave
 
 **Per-App Android Audio Focus Orchestrator · 焦点织控**
@@ -19,7 +27,7 @@
 [![Based On](https://img.shields.io/badge/Based%20On-auag0%2FDisableAudioFocus-64748b.svg)](https://github.com/auag0/DisableAudioFocus)
 [![AI Collaboration](https://img.shields.io/badge/Vibe%20Coding-Eta%20%2B%20gpt--6.1--sol%20%E2%86%92%20Antigravity%20%2B%20Gemini%204%20Neon%20%28XHigh%29-8b5cf6.svg)](#ai-collaboration)
 
-[核心特性](#features) · [支持与验证状态](#compatibility-status) · [架构设计](#architecture) · [快速上手](#quick-start) · [源码构建](#build-from-source) · [路线图](#roadmap) · [文档导航](#documentation) · [协作声明](#ai-collaboration) · [致谢与许可](#attribution-license)
+[界面一览](#showcase) · [核心特性](#features) · [支持与验证状态](#compatibility-status) · [架构设计](#architecture) · [快速上手](#quick-start) · [源码构建](#build-from-source) · [路线图](#roadmap) · [文档导航](#documentation) · [协作声明](#ai-collaboration) · [致谢与许可](#attribution-license)
 
 </div>
 
@@ -33,8 +41,27 @@
 > **维护者自述与 AI 协作链路声明（Vibe Coding）**  
 > 本项目发起于维护者的 **Vibe Coding 学习与工程实践过程**，并非经过完整产品认证的商业音频方案。项目由 **Eta Agent 平台 + `gpt-6.1-sol`** 完成 `preview.1`–`v2.0.0` 核心研发与构建发布，**现由 Google Antigravity（反重力）Agent 底座 + Gemini 4 Neon (XHigh) 接手**审查、文档体系重构及后续迭代。AI 协助、静态检查或自动化测试通过均不替代独立安全审查与真机验证；**`v2.0.0` 为首个正式 Release，默认规则关闭，请按需启用并保留回退方案。**
 
+<a id="showcase"></a>
+## 界面一览
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/zh/mobile-strip-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/zh/mobile-strip-light.webp">
+    <img alt="FocusWeave 四步按应用音频焦点编排界面总览" src="docs/assets/zh/mobile-strip-light.webp" width="100%">
+  </picture>
+</p>
+
 <a id="features"></a>
 ## 核心特性
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/zh/bento-grid-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/zh/bento-grid-light.webp">
+    <img alt="FocusWeave 精准仲裁内核与严苛安全边界特性矩阵" src="docs/assets/zh/bento-grid-light.webp" width="100%">
+  </picture>
+</p>
 
 - **精细化按应用音频焦点仲裁（非全局短路）**
   - **受打断保护（Incoming）**：支持按应用分别配置**忽略永久失焦（`GAIN`）**、**忽略短暂打断（`TRANSIENT`）**与三种**压低策略（`SYSTEM` 系统处理 / `IGNORE` 忽略压低 / `APP_CALLBACK` 交给应用回调）**；

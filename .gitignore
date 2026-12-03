@@ -17,3 +17,6 @@ __pycache__/
 .ssh/
 *.pem
 *.key
+
+# Promo Studio temporary staging
+.promo-tmp/

@@ -1,5 +1,13 @@
 <div align="center">
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/en/hero-banner-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/en/hero-banner-light.webp">
+    <img alt="FocusWeave — Per-App Android Audio Focus Orchestrator powered by Modern libxposed API 102" src="docs/assets/en/hero-banner-light.webp" width="100%">
+  </picture>
+</p>
+
 # FocusWeave
 
 **Per-App Android Audio Focus Orchestrator · 焦点织控**
@@ -19,7 +27,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 [![Based On](https://img.shields.io/badge/Based%20On-auag0%2FDisableAudioFocus-64748b.svg)](https://github.com/auag0/DisableAudioFocus)
 [![AI Collaboration](https://img.shields.io/badge/Vibe%20Coding-Eta%20%2B%20gpt--6.1--sol%20%E2%86%92%20Antigravity%20%2B%20Gemini%204%20Neon%20%28XHigh%29-8b5cf6.svg)](#ai-collaboration)
 
-[Features](#features) · [Support & Status](#compatibility-status) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Build & Test](#build-from-source) · [Roadmap](#roadmap) · [Docs](#documentation) · [AI Collaboration](#ai-collaboration) · [License](#attribution-license)
+[Interface Preview](#showcase) · [Features](#features) · [Support & Status](#compatibility-status) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Build & Test](#build-from-source) · [Roadmap](#roadmap) · [Docs](#documentation) · [AI Collaboration](#ai-collaboration) · [License](#attribution-license)
 
 </div>
 
@@ -33,8 +41,27 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 > **Maintainer Note & AI Collaboration Chain (Vibe Coding)**  
 > This project originated from the maintainer's **Vibe Coding learning and engineering practice** and is not a commercially certified audio product. Core engineering and `v2.0.0` release preparation (`preview.1`–`v2.0.0`) were assisted by the **Eta Agent platform + `gpt-6.1-sol`**; project auditing, documentation modernization, and ongoing iterations have now been **handed over to Google Antigravity + Gemini 4 Neon (XHigh)**. AI assistance, static checks, and passing tests never substitute for independent security review and physical device testing. **`v2.0.0` is the first formal release—rules are off by default; enable selectively and keep a rollback path.**
 
+<a id="showcase"></a>
+## Interface Preview
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/en/mobile-strip-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/en/mobile-strip-light.webp">
+    <img alt="FocusWeave Per-App Audio Focus Four-Step UI Workflow" src="docs/assets/en/mobile-strip-light.webp" width="100%">
+  </picture>
+</p>
+
 <a id="features"></a>
 ## Features
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/en/bento-grid-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/en/bento-grid-light.webp">
+    <img alt="FocusWeave Precision Focus Engine and Safety Gates Technical Matrix" src="docs/assets/en/bento-grid-light.webp" width="100%">
+  </picture>
+</p>
 
 - **Per-App Audio Focus Arbitration (No Global Kill Switch)**
   - **Incoming protection**: Independently toggle **ignore permanent loss (`GAIN`)**, **ignore transient interruption (`TRANSIENT`)**, and choose among three **ducking policies (`SYSTEM` / `IGNORE` / `APP_CALLBACK`)** per app;
