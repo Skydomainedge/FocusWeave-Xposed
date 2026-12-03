@@ -68,10 +68,24 @@ check('"requestAudioFocus"' not in focus_access and '"handleFocusGain"' not in f
 check('de.robv.android.xposed' not in all_prod, 'no legacy Xposed API import in production sources')
 
 for forbidden in ('TemporaryProbe', 'ProbeGuard', 'probe_enabled', 'FocusWeaveProbe',
-                  'KEEP_COMMITTED', 'APP_CALLBACK_COMMITTED'):
-    check(forbidden not in all_prod, 'no temporary diagnostic/probe residue: ' + forbidden)
+                  'KEEP_COMMITTED', 'APP_CALLBACK_COMMITTED',
+                  'FocusWeaveP0', 'FW_P0_V1', 'FocusWeave-p0log'):
+    check(forbidden not in all_prod, 'no temporary probe or debug telemetry implementation in src/main: ' + forbidden)
 for forbidden in ('runningTargets', 'ProcessBuilder', 'Runtime.getRuntime', 'ACTION_SEND'):
-    check(forbidden not in all_ui + repo, 'no diagnostic/permission expansion: ' + forbidden)
+    check(forbidden not in all_ui + all_data, 'no diagnostic/permission expansion: ' + forbidden)
+
+# Verify Release compile-time no-op telemetry stubs remain strictly inert and free of Debug code.
+rel_hook_telemetry = read_utf8(ROOT / 'app/src/release/java/io/github/focusweave/hook/FocusTelemetry.java')
+rel_ui_telemetry = read_utf8(ROOT / 'app/src/release/java/io/github/focusweave/ui/debug/DebugTelemetryBridge.kt')
+check('static final boolean ENABLED = false;' in rel_hook_telemetry, 'release FocusTelemetry compile-time disabled')
+for forbidden in ('FocusWeaveP0', 'FW_P0_V1', 'FocusWeave-p0log', 'ArrayBlockingQueue', 'Log.d'):
+    check(forbidden not in rel_hook_telemetry, 'release FocusTelemetry stub has no telemetry logic: ' + forbidden)
+check('const val DEBUG_TELEMETRY_UI_ENABLED = false' in rel_ui_telemetry, 'release DebugTelemetryBridge compile-time disabled')
+for forbidden in ('FocusWeaveP0', 'FW_P0_V1', 'ClipboardManager', 'collect_p0_log'):
+    check(forbidden not in rel_ui_telemetry, 'release DebugTelemetryBridge stub has no telemetry UI: ' + forbidden)
+dbg_ui_telemetry = read_utf8(ROOT / 'app/src/debug/java/io/github/focusweave/ui/debug/DebugTelemetryBridge.kt')
+for forbidden in ('runningTargets', 'ProcessBuilder', 'Runtime.getRuntime', 'ACTION_SEND'):
+    check(forbidden not in dbg_ui_telemetry, 'debug telemetry UI has no shell/share/permission expansion: ' + forbidden)
 
 check('MaterialExpressiveTheme(colorScheme = colors)' in main, 'existing theme seam retained')
 check('@file:OptIn' not in all_ui, 'no global experimental opt-in')
@@ -237,6 +251,32 @@ def catalog(folder):
 zh = catalog('values')
 en = catalog('values-en')
 check(set(zh) == set(en), 'complete default/English visible string catalogs')
+
+# Also enforce bilingual parity for Debug-only telemetry UI strings.
+DBG_RES = ROOT / 'app/src/debug/res'
+def dbg_catalog(folder):
+    rows = {}
+    for file in sorted((DBG_RES / folder).glob('*.xml')):
+        doc = ET.parse(file).getroot()
+        for item in doc:
+            if item.tag not in ('string', 'plurals'):
+                continue
+            key = (item.tag, item.attrib['name'])
+            check(key not in rows, 'unique debug resource: ' + folder + '/' + str(key))
+            rows[key] = item
+    return rows
+
+dbg_zh = dbg_catalog('values')
+dbg_en = dbg_catalog('values-en')
+check(set(dbg_zh) == set(dbg_en) and len(dbg_zh) > 0, 'complete debug default/English string catalogs')
+dbg_param = re.compile(r'%(\d+)\$([dsf])')
+for key, source in dbg_zh.items():
+    translated = dbg_en[key]
+    check(sorted(dbg_param.findall(source.text or '')) == sorted(dbg_param.findall(translated.text or '')),
+          'debug placeholder parity: ' + key[1])
+check(not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"', dbg_ui_telemetry), 'no Chinese UI literal in DebugTelemetryBridge.kt')
+for kind, name in re.findall(r'R\.(string|plurals)\.(\w+)', dbg_ui_telemetry):
+    check((kind, name) in zh or (kind, name) in dbg_zh, 'debug resource exists: ' + name)
 check(zh[('string', 'app_name')].text == '焦点织控', 'Chinese application name is single-language')
 check(en[('string', 'app_name')].text == 'FocusWeave', 'English application name is single-language')
 check(zh[('string', 'fw_brand')].text == '@string/app_name' and en[('string', 'fw_brand')].text == '@string/app_name',

@@ -62,19 +62,21 @@ Windows PowerShell 下将 `./gradlew` 替换为 `.\gradlew.bat`。
 
 仓库测试与验收分为 4 个独立层级，**每一层级只证明其自身边界，不互相替代**，且已全部接入 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)：
 
-### 3.1 静态契约、AOSP 断言与文档链接检查
+### 3.1 静态契约、AOSP 断言、P0 工具单测与文档链接检查
 
 ```sh
 python3 -E tests/verify-aosp.py
 python3 -E tests/verify-ui.py
+python3 -E tests/test_p0_tools.py
 python3 -E tools/verify_docs.py
 ```
 
 - [`tests/verify-aosp.py`](../tests/verify-aosp.py)：对 `tests/aosp/` 中的 API 32–36 官方源码快照执行离线结构断言。
-- [`tests/verify-ui.py`](../tests/verify-ui.py)：校验 Modern Xposed API 102 元数据（`scope.list=system`、`ExceptionMode.PASSTHROUGH`、无 `requestAudioFocus` Hook、无探针残留、单权限 `QUERY_ALL_PACKAGES`）、路由与状态所有权、退场隔离、动效与圆角、自适应图标以及中英双语资源键与占位符 100% 对齐。
+- [`tests/verify-ui.py`](../tests/verify-ui.py)：校验 Modern Xposed API 102 元数据（`scope.list=system`、`ExceptionMode.PASSTHROUGH`、无 `requestAudioFocus` Hook、无探针残留、单权限 `QUERY_ALL_PACKAGES`）、Release 编译期空桩隔离、路由与状态所有权、退场隔离、动效与圆角、自适应图标以及 `src/main` 与 `src/debug` 中英双语资源键与占位符 100% 对齐。
+- [`tests/test_p0_tools.py`](../tests/test_p0_tools.py)：校验主机侧 [`tools/collect_p0_log.py`](../tools/collect_p0_log.py) 脱敏/过滤与 [`tools/analyze_p0_session.py`](../tools/analyze_p0_session.py) 流完整性、安全门预言机及 `P0-01`~`P0-10` 判定逻辑。
 - [`tools/verify_docs.py`](../tools/verify_docs.py)：校验活跃 Markdown 文档中的相对链接有效性。
 
-### 3.2 纯 JDK 后端、编解码、模拟 Hook 与 UI 逻辑测试
+### 3.2 纯 JDK 后端、编解码、模拟 Hook、Debug 遥测与 UI 逻辑测试
 
 ```sh
 # Linux / macOS / Git Bash（自动探测 ANDROID_HOME / ANDROID_SDK_ROOT 下的 platforms/android-37.0/android.jar）
@@ -82,31 +84,40 @@ sh tests/run-tests.sh
 ```
 
 如需手动指定路径，可通过 `ANDROID_JAR=/path/to/android-37.0/android.jar sh tests/run-tests.sh` 覆盖。`tests/run-tests.sh` 依次执行：
-1. **生产源码编译检查**：`javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile` 针对 `libxposed api 102` + `android-37.0` 编译全部 `policy/*.java` 与 `hook/*.java`；
+1. **生产与 Debug 后端双变体编译检查**：`javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile` 分别针对 `src/release` 空桩与 `src/debug` 遥测实现编译全部 `policy/*.java` 与 `hook/*.java`；
 2. **`PolicyTest`**：纯 JDK（无 `android.jar`、无 `org.json`）验证安全门、gain 1–4、polite、sources、不可变快照与 `JsonSyntax`；
 3. **`CodecTest`**：使用锁定 SHA-256 的 `tests/lib/android-json-0.0.20131108.vaadin1.jar` 验证 Schema 1 严格解码与 2000 组畸形 JSON 模糊测试；
 4. **`HookFlowTest` & `DiagnosticsTest`**：验证双 Hook 链、安装回滚、字段读写失败永久 disarm、异常单次传播及 60 秒限频日志；
 5. **`PolicyRuntimeTest`**：直接运行生产 `PolicyRuntime` 状态机（确定性假时钟 / 调度器 / 系统桥），覆盖开机就绪检查与 `1s→16s` 指数退避、`RECEIVER` NPE 不销毁 `preferences`、30s 周期刷新无闪烁原子替换、变更/广播立即失效、代际防覆盖、60s 过期与时钟回拨及单规则安全隔离诊断；
-6. **`SourceSelectionTest` & `RouteMotionTest`**：纯 Java 验证来源增删防误空（含共享 UID 拦截）及路由拓扑与 RTL 方向符号；
-7. **`tests/verify-aosp.py`**：复核离线 AOSP 结构契约。
+6. **`FocusTelemetryTest`**：直接测试 `app/src/debug/.../FocusTelemetry.java` 的 7 类白名单 JSONL 编码、严格转义、单调 `seq`、有界队列满队非阻塞丢弃（`dropped` 递增）与隐私边界；
+7. **`SourceSelectionTest` & `RouteMotionTest`**：纯 Java 验证来源增删防误空（含共享 UID 拦截）及路由拓扑与 RTL 方向符号；
+8. **`tests/verify-aosp.py`**：复核离线 AOSP 结构契约。
 
-### 3.3 Gradle 构建与 Lint 检查
+### 3.3 Gradle 客户端 Kotlin/JUnit 单测、构建与 Lint 检查
 
 ```sh
-./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
 ```
+
+- `:app:testDebugUnitTest` 采用纯 JVM JUnit + 仓库锁定 `android-json` JAR（零 Robolectric 开销），覆盖 `ModelsTest`（`Snapshot` 编解码往返、全部 6 种 `SnapshotError`、`BlockReason` 优先级、`Rule.customized`）、`FocusRepositoryRulesTest`（错误映射、`updateRule` 校验、O(N) 扫描分组、卸载/UID 变更清理与作用域分类）、`ClientBoundaryTest`（`AppIconCache` 包驱逐与 LRU、`AppMemoriesSaver` 48 项有界 LRU）及 `DebugClientLogTest`（Debug 客户端事件环形缓冲与脱敏诊断 JSON）。
 
 ### 3.4 最终 APK / DEX 静态验包与 16 KB 对齐校验
 
-对签名或未签名 APK 执行静态字节码、元数据与 16 KB 页对齐核验（**须保持 Python 断言开启，勿传 `-O`**）：
+对 Release APK（默认严格零遥测模式）与 Debug 采集包（显式 `--allow-debug-telemetry`）分别执行静态字节码、权限、元数据与 16 KB 页对齐核验（**须保持 Python 断言开启，勿传 `-O`**）：
 
 ```sh
+# Release APK：默认严格模式，0 容忍任何 Debug 遥测类或字符串残留
 python3 tools/verify_apk.py path/to/FocusWeave-arm64-v8a.apk path/to/FocusWeave-armeabi-v7a.apk
 "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 path/to/FocusWeave-arm64-v8a.apk
 "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 path/to/FocusWeave-armeabi-v7a.apk
+
+# Debug P0 采集包（仅 CI 与本地真机回归使用，绝不用于 release.yml）
+python3 tools/verify_apk.py --allow-debug-telemetry app/build/outputs/apk/debug/app-arm64-v8a-debug.apk app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
 ```
 
-[`tools/verify_apk.py`](../tools/verify_apk.py) 校验：ZIP 成员无重复且无路径穿越、ZIP CRC 完整、`META-INF/xposed/{java_init.list,scope.list,module.prop}` 严格匹配、`assets/xposed_init` 不存在、解析全部 `classes*.dex` 确认 `FocusModule` 继承 `XposedModule` 且具公开无参构造、无 `libxposed/api` 或 `de/robv/android/xposed` 类被误打包、无历史临时探针类或字符串残留、原生库仅允许 `libandroidx.graphics.path.so`。
+[`tools/verify_apk.py`](../tools/verify_apk.py) 校验：ZIP 成员无重复且无路径穿越、ZIP CRC 完整、二进制 `AndroidManifest.xml` 无违规权限扩张（仅保留 `QUERY_ALL_PACKAGES`）、`META-INF/xposed/{java_init.list,scope.list,module.prop}` 严格匹配、`assets/xposed_init` 不存在、解析全部 `classes*.dex` 确认 `FocusModule` 继承 `XposedModule` 且具公开无参构造、无 `libxposed/api` 或 `de/robv/android/xposed` 类被误打包、无历史临时探针残留、Release 包 100% 零 `FocusTelemetry`/`ui/debug`/`FocusWeaveP0`/`FW_P0_V1` 残留、原生库仅允许 `libandroidx.graphics.path.so`。
+
+> Debug 专用 P0 实机信息采集与自动化对账工具（[`tools/collect_p0_log.py`](../tools/collect_p0_log.py)、[`tools/analyze_p0_session.py`](../tools/analyze_p0_session.py)）的详细操作步骤请参阅 **[DEBUG_TELEMETRY.md](DEBUG_TELEMETRY.md)**。
 
 ---
 

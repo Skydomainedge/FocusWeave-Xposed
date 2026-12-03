@@ -69,16 +69,18 @@
 | 模拟 Hook 链测试 | `tests/HookFlowTest.java` | 双 Hook 配对、`mFocusLossWasNotified` 语义、`APP_CALLBACK` ThreadLocal 隔离与嵌套恢复、安装回滚、写失败/读失败永久 disarm、原链异常仅传播一次 | 真实 ART Hook、生产 `PolicyRuntime` worker/PM/广播生命周期 |
 | 诊断限频测试 | `tests/DiagnosticsTest.java` | 仅输出 `stage/class/rootcauseClass`、60s 限频、时钟回拨、异常吞没与环状 cause 防护 | Android `Log` / LSPosed 日志通道可用性 |
 | 生产运行态单测 | `tests/PolicyRuntimeTest.java` | 真实生产 `PolicyRuntime` 状态机：开机服务未就绪与 `1s→16s` 退避、`RECEIVER` NPE 保留 `preferences`、30s 周期无闪烁原子替换、广播/偏好立即失效、代际防覆盖、60s 过期、单规则隔离与 `RULE_ISOLATED` 告警 | 真实 `system_server` AMS/PMS 交互与跨 ROM 冷启动时序 |
+| Debug 遥测队列单测 | `tests/FocusTelemetryTest.java`、`tests/test_p0_tools.py` | `src/debug` 7 类白名单 JSONL 编码、RFC 8259 转义、单调 `seq`、有界队列满队非阻塞丢弃（`dropped`）、主机侧采集脱敏与 `P0-01`~`P0-10` 预言机对账 | 真机 `logcat` 缓冲区容量或真实音频焦点栈表现 |
+| 客户端 Kotlin/JUnit 单测 | `app/src/test/`、`app/src/testDebug/` | `Snapshot` 往返与全部 6 种 `SnapshotError`、`BlockReason` 优先级、`Rule.customized`、`RepositoryRules` 校验与 O(N) 扫描/清理、`AppIconCache` 驱逐、`AppMemoriesSaver` 48 项 LRU 及 Debug 客户端诊断缓冲 | Android `PackageManager`/`SharedPreferences` 实机行为与 Compose 渲染 |
 | UI 纯逻辑单测 | `tests/SourceSelectionTest.java`、`tests/RouteMotionTest.java` | 来源增删幂等/满额/共享 UID 拦截/末项防误空、路由拓扑与 LTR/RTL 符号方向 | Compose 渲染、触摸命中与动画帧率 |
 | AOSP 离线断言 | `tests/verify-aosp.py` | API 32–36 公开 AOSP 源码方法/字段/调用契约 | OEM 魔改 ROM、API 37 或运行时兼容 |
-| 源码与资源契约 | `tests/verify-ui.py`、`tools/verify_docs.py` | Modern Xposed API 102 元数据与安全红线、路由/状态所有权、无探针/无额外权限、圆角/动效/图标结构、中英资源与占位符对齐、`Models.kt` 零中文硬编码及文档链接有效性 | 视觉观感、大字体、TalkBack、RTL 或 Locale 实机切换 |
-| APK 静态验包 | `tools/verify_apk.py` | ZIP/CRC、Modern Xposed 元数据、入口类无参构造、无框架/旧版 API 打包、无临时探针类/字符串、原生库仅含 `libandroidx.graphics.path.so` | 设备安装兼容、运行稳定性与真实听感 |
+| 源码与资源契约 | `tests/verify-ui.py`、`tools/verify_docs.py` | Modern Xposed API 102 元数据与安全红线、Release 遥测空桩隔离、路由/状态所有权、无探针/无额外权限、圆角/动效/图标结构、`src/main` 与 `src/debug` 中英资源与占位符对齐及文档链接有效性 | 视觉观感、大字体、TalkBack、RTL 或 Locale 实机切换 |
+| APK 静态验包 | `tools/verify_apk.py` | ZIP/CRC、二进制清单权限校验、Modern Xposed 元数据、入口类无参构造、无框架/旧版 API 打包、无历史探针残留、Release 严格零 `FocusTelemetry`/`ui/debug`/`FW_P0_V1` 残留（Debug 变体显式 `--allow-debug-telemetry`）、原生库仅含 `libandroidx.graphics.path.so` | 设备安装兼容、运行稳定性与真实听感 |
 
 ---
 
 ## 5. 各 API 须执行的真机回归矩阵
 
-以下场景需在 API 32–37 分别验证；API 37 须先验证默认透传，再在明确实验条件下单独评估，结果不得外推为稳定支持。
+以下场景需在 API 32–37 分别验证；API 37 须先验证默认透传，再在明确实验条件下单独评估，结果不得外推为稳定支持。可使用编译期隔离的 Debug P0 采集包与主机脚本执行标准化采集与预言机对账，操作步骤见 **[DEBUG_TELEMETRY.md](DEBUG_TELEMETRY.md)**。
 
 | 回归场景 | 必须核对的不变量 | 当前状态 |
 | --- | --- | --- |

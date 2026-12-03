@@ -7,6 +7,7 @@ local.properties
 .signing/
 tests/out/
 verification/
+p0-artifacts/
 *.log
 
 # Local compiler byproducts and private SSH/signing material

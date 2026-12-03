@@ -162,6 +162,7 @@ jobs:
           set -euo pipefail
           python3 -E tests/verify-aosp.py
           python3 -E tests/verify-ui.py
+          python3 -E tests/test_p0_tools.py
           python3 -E tools/verify_docs.py
 
       - name: Gate 2 · Pure JDK unit tests & fuzzing

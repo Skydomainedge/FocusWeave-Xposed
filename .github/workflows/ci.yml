@@ -55,6 +55,7 @@ jobs:
           set -euo pipefail
           python3 -E tests/verify-aosp.py
           python3 -E tests/verify-ui.py
+          python3 -E tests/test_p0_tools.py
           python3 -E tools/verify_docs.py
 
       - name: Stage 2 · Pure JDK unit tests & fuzzing
@@ -86,7 +87,9 @@ jobs:
             test -f "$apk"
           done
           # Python assertions MUST stay enabled (never pass -O).
-          python3 tools/verify_apk.py "$ARM64_REL" "$ARMV7_REL" "$ARM64_DBG" "$ARMV7_DBG"
+          # Release APKs must pass default strict zero-telemetry mode; Debug APKs use --allow-debug-telemetry.
+          python3 tools/verify_apk.py "$ARM64_REL" "$ARMV7_REL"
+          python3 tools/verify_apk.py --allow-debug-telemetry "$ARM64_DBG" "$ARMV7_DBG"
           ZIPALIGN="$ANDROID_HOME/build-tools/37.0.0/zipalign"
           for apk in "$ARM64_REL" "$ARMV7_REL"; do
             echo "== zipalign 16 KB check: $apk =="

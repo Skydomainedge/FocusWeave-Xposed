@@ -48,19 +48,22 @@ fi
 JSON_JAR=tests/lib/android-json-0.0.20131108.vaadin1.jar
 POLICY=app/src/main/java/io/github/focusweave/policy
 HOOK=app/src/main/java/io/github/focusweave/hook
+REL_TELEMETRY=app/src/release/java/io/github/focusweave/hook/FocusTelemetry.java
+DBG_TELEMETRY=app/src/debug/java/io/github/focusweave/hook/FocusTelemetry.java
 
 # Refresh only this test run's class outputs; never reuse stale classfiles.
-rm -rf tests/out/production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/ui
-mkdir -p tests/out/production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/ui
+rm -rf tests/out/production tests/out/debug-production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/telemetry tests/out/ui
+mkdir -p tests/out/production tests/out/debug-production tests/out/pure tests/out/codec tests/out/hooks tests/out/runtime tests/out/telemetry tests/out/ui
 
 printf "Commands: javac -encoding UTF-8 -proc:none --release 17 (all compile stages)\n"
 printf "ANDROID_JAR=%s\n" "$ANDROID_JAR"
 java -version
 
-printf '\n== Full production javac against API102 + Android37 ==\n'
+printf '\n== Full production javac against API102 + Android37 (release & debug telemetry variants) ==\n'
 # Classfile annotation dependencies are compile-only metadata, absent in the extracted API jar.
-javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/production "$POLICY"/*.java "$HOOK"/*.java
-printf 'PASS production javac (all backend sources)\n'
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/production "$POLICY"/*.java "$HOOK"/*.java "$REL_TELEMETRY"
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/debug-production "$POLICY"/*.java "$HOOK"/*.java "$DBG_TELEMETRY"
+printf 'PASS production javac (release no-op & debug telemetry backend sources)\n'
 
 printf '\n== Pure JDK engine ==\n'
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -d tests/out/pure "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$POLICY/JsonSyntax.java" tests/PolicyTest.java
@@ -78,14 +81,18 @@ java -cp "tests/out/codec${CP_SEP}${JSON_JAR}" io.github.focusweave.policy.Codec
 
 printf '\n== Simulated hook chain and installation rollback ==\n'
 # Test double replaces ONLY PolicyRuntime; production PolicyRuntime is tested directly in the next stage.
-javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/hooks $(find tests/fixtures -name '*.java') "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$HOOK/FocusAccess.java" "$HOOK/FocusModule.java" "$HOOK/FinalDiagnostics.java" tests/HookFlowTest.java tests/DiagnosticsTest.java
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${API_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/hooks $(find tests/fixtures -name '*.java') "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$HOOK/FocusAccess.java" "$HOOK/FocusModule.java" "$HOOK/FinalDiagnostics.java" "$REL_TELEMETRY" tests/HookFlowTest.java tests/DiagnosticsTest.java
 java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.HookFlowTest
 java -cp "tests/out/hooks${CP_SEP}${API_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.DiagnosticsTest
 
 printf '\n== Production PolicyRuntime state machine ==\n'
 # Place test org.json ahead of android.jar so production ConfigCodec runs real JSON parsing on JVM.
-javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${JSON_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/runtime "$POLICY"/*.java "$HOOK/FinalDiagnostics.java" "$HOOK/PolicyRuntime.java" tests/PolicyRuntimeTest.java
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${JSON_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/runtime "$POLICY"/*.java "$HOOK/FinalDiagnostics.java" "$HOOK/PolicyRuntime.java" "$REL_TELEMETRY" tests/PolicyRuntimeTest.java
 java -cp "tests/out/runtime${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.PolicyRuntimeTest
+
+printf '\n== Debug P0 telemetry JSONL encoder & bounded non-blocking queue ==\n'
+javac -encoding UTF-8 -proc:none --release 17 -Xlint:all,-classfile -cp "${JSON_JAR}${CP_SEP}${ANDROID_JAR}" -d tests/out/telemetry "$POLICY/PolicySnapshot.java" "$POLICY/FocusPolicy.java" "$DBG_TELEMETRY" tests/FocusTelemetryTest.java
+java -cp "tests/out/telemetry${CP_SEP}${JSON_JAR}${CP_SEP}${ANDROID_JAR}" io.github.focusweave.hook.FocusTelemetryTest
 
 printf '\n== UI source-selection and route-motion transitions ==\n'
 javac -encoding UTF-8 -proc:none --release 17 -Xlint:all -d tests/out/ui app/src/main/java/io/github/focusweave/ui/SourceSelection.java app/src/main/java/io/github/focusweave/ui/RouteMotion.java tests/SourceSelectionTest.java tests/RouteMotionTest.java

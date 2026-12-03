@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dbg_p0_title">P0 实机采集诊断（仅 Debug）</string>
+    <string name="dbg_p0_boundary_note">system_server 侧 Hook 遥测通过 logcat（FocusWeaveP0 / FW_P0_V1）异步输出。本面板受应用沙箱隔离且不申请任何额外权限，仅以只读方式展示应用侧状态快照并提供一键复制。</string>
+    <string name="dbg_p0_channel_label">系统侧结构化日志通道</string>
+    <string name="dbg_p0_channel_value">Tag: FocusWeaveP0 · 前缀: FW_P0_V1（JSONL）</string>
+    <string name="dbg_p0_client_events_label">应用侧只读事件环形缓冲</string>
+    <string name="dbg_p0_client_events_value">已记录 %1$d / %2$d 条</string>
+    <string name="dbg_p0_copy_collect_cmd">复制主机采集命令（collect_p0_log.py）</string>
+    <string name="dbg_p0_copy_logcat_cmd">复制 logcat 过滤命令</string>
+    <string name="dbg_p0_copy_summary">复制应用侧 P0 只读诊断 JSON</string>
+    <string name="dbg_p0_copied_feedback">已复制到剪贴板：%1$s</string>
+</resources>

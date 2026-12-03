@@ -42,3 +42,7 @@
 
 - [x] **文档体系阶段一与阶段二重构**：已归档历史过程稿，统一设计/兼容/UI/DSP 权威规范，重写 `README.md` 与 `README_EN.md`，补全 `docs/USER_GUIDE.md`、`docs/DEVELOPMENT.md` 与 `CHANGELOG.md`。
 - [x] **跨平台开发与 GitHub Actions CI/CD 流水线（阶段三）**：新增 `.gitattributes` 锁定 LF、修复 `gradlew` POSIX 脚本、重构 `verify-ui.py`（显式 UTF-8 与结构不变量）与 `run-tests.sh`（自动探测 `android-37.0`）、新增 `tools/verify_docs.py`、在 `app/build.gradle` 升级 `buildToolsVersion = '37.0.0'` 并支持环境变量条件签名，建立 `.github/workflows/ci.yml` 四层自动门禁与 `.github/workflows/release.yml` 云端 Secrets 签名发布流水线。
+- [x] **纯代码工程补强与 Debug 专用 P0 采集工具链（阶段四）**：
+  - 抽离 `AppIconCache` 并接入包更新/卸载驱逐与版本号重载，`AppMemoriesSaver` 增加 48 项有界 LRU 上限；
+  - 抽离 `RepositoryRules.kt` 并新增纯 JVM Kotlin/JUnit 单测套件（`ModelsTest` / `FocusRepositoryRulesTest` / `ClientBoundaryTest` / `DebugClientLogTest`）接入 `ci.yml` 与 `release.yml` 门禁；
+  - 落地编译期变体隔离的 `FocusTelemetry`（`src/release` 常量空桩 + R8 零残留，`src/debug` 有界非阻塞队列 + `FW_P0_V1` JSONL）、Debug App 只读诊断/复制面板、`tools/verify_apk.py` 严格零泄漏门禁、主机采集分析工具（`tools/collect_p0_log.py` / `tools/analyze_p0_session.py`）与 [DEBUG_TELEMETRY.md](DEBUG_TELEMETRY.md) 操作手册。

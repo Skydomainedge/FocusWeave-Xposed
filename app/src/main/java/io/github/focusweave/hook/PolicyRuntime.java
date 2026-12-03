@@ -51,6 +51,7 @@ final class PolicyRuntime {
     private volatile Live live = new Live(FocusPolicy.Verified.EMPTY, 0);
     private long generation;
     private volatile Status status = Status.MISSING;
+    private Trigger pendingTrigger = Trigger.INVALIDATE;
     private final Preferences source;
     private final FinalDiagnostics diagnostic;
     private final Clock clock;
@@ -58,8 +59,10 @@ final class PolicyRuntime {
     private final SystemBridge bridge;
     private FinalDiagnostics.Stage refreshStage = FinalDiagnostics.Stage.PREF;
     enum Status { MISSING, INVALID, DISABLED, READY, REFRESHING, FAILED, EXPIRED }
+    private enum Trigger { INVALIDATE, PERIODIC, BOOT_RETRY }
     private SharedPreferences preferences;
     private int bootRetryIndex;
+    private boolean bootReadyReported;
 
     // Strong references are deliberate: Android preferences keep weak listener references.
     private final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
@@ -67,7 +70,7 @@ final class PolicyRuntime {
     };
     private final Runnable onPackageOrUserChanged = this::invalidateAndReload;
     private final Runnable reload = this::reload;
-    private final Runnable bootRetry = this::periodicRefresh;
+    private final Runnable bootRetry = this::bootRetryRefresh;
     private final Runnable periodic = new Runnable() {
         @Override public void run() {
             periodicRefresh();
@@ -135,6 +138,7 @@ final class PolicyRuntime {
     void invalidateAndReload() {
         synchronized (publicationLock) {
             generation++;
+            pendingTrigger = Trigger.INVALIDATE;
             status = Status.REFRESHING;
             live = new Live(FocusPolicy.Verified.EMPTY, 0);
         }
@@ -145,8 +149,17 @@ final class PolicyRuntime {
 
     /** Keeps any unexpired verified snapshot live while refreshing in the background. */
     void periodicRefresh() {
+        scheduleNonClearingRefresh(Trigger.PERIODIC);
+    }
+
+    private void bootRetryRefresh() {
+        scheduleNonClearingRefresh(Trigger.BOOT_RETRY);
+    }
+
+    private void scheduleNonClearingRefresh(Trigger trigger) {
         synchronized (publicationLock) {
             generation++;
+            pendingTrigger = trigger;
         }
         scheduler.removeCallbacks(reload);
         scheduler.post(reload);
@@ -157,18 +170,29 @@ final class PolicyRuntime {
         invalidateAndReload();
     }
 
-    private void scheduleBootRetry() {
-        if (bootRetryIndex >= BOOT_RETRY_DELAYS_MS.length) return;
+    private long scheduleBootRetry() {
+        if (bootRetryIndex >= BOOT_RETRY_DELAYS_MS.length) return 0L;
         long delayMs = BOOT_RETRY_DELAYS_MS[bootRetryIndex++];
         scheduler.removeCallbacks(bootRetry);
         scheduler.postDelayed(bootRetry, delayMs);
+        return delayMs;
     }
 
     private void reload() {
+        long startMs = clock.now();
         long expected;
-        synchronized (publicationLock) { expected = generation; }
+        Trigger trigger;
+        boolean liveKept;
+        synchronized (publicationLock) {
+            expected = generation;
+            trigger = pendingTrigger;
+            long age = startMs - live.at;
+            liveKept = live.policy != FocusPolicy.Verified.EMPTY && age >= 0 && age <= MAX_AGE_MS;
+        }
         FocusPolicy.Verified next = FocusPolicy.Verified.EMPTY;
         Status nextStatus = Status.FAILED;
+        long snapshotRev = -1L;
+        boolean snapshotEnabled = false, snapshotExp37 = false;
         refreshStage = FinalDiagnostics.Stage.PREF;
         try {
             if (preferences == null) {
@@ -189,33 +213,55 @@ final class PolicyRuntime {
                     bootRetryIndex = 0;
                     scheduler.removeCallbacks(bootRetry);
                     nextStatus = Status.INVALID;
-                } else if (snapshot.enabled) {
-                    refreshStage = FinalDiagnostics.Stage.CONTEXT;
-                    if (!bridge.isReady()) {
-                        nextStatus = Status.FAILED;
-                        if (bootRetryIndex < BOOT_RETRY_DELAYS_MS.length) {
-                            scheduleBootRetry();
+                } else {
+                    snapshotRev = snapshot.revision;
+                    snapshotEnabled = snapshot.enabled;
+                    snapshotExp37 = snapshot.experimental37;
+                    if (snapshot.enabled) {
+                        refreshStage = FinalDiagnostics.Stage.CONTEXT;
+                        if (!bridge.isReady()) {
+                            nextStatus = Status.FAILED;
+                            int attemptIdx = bootRetryIndex;
+                            long delayMs = 0L;
+                            if (bootRetryIndex < BOOT_RETRY_DELAYS_MS.length) {
+                                delayMs = scheduleBootRetry();
+                            } else {
+                                diagnostic.warn(FinalDiagnostics.Stage.CONTEXT,
+                                        new IllegalStateException("system services not ready"));
+                            }
+                            if (FocusTelemetry.ENABLED) {
+                                FocusTelemetry.onBootReadiness(false, attemptIdx, delayMs,
+                                        preferences != null, FinalDiagnostics.Stage.CONTEXT.name(), null);
+                            }
                         } else {
-                            diagnostic.warn(FinalDiagnostics.Stage.CONTEXT,
-                                    new IllegalStateException("system services not ready"));
+                            refreshStage = FinalDiagnostics.Stage.RECEIVER;
+                            bridge.ensureReceiverRegistered(onPackageOrUserChanged);
+                            if (!bootReadyReported) {
+                                bootReadyReported = true;
+                                if (FocusTelemetry.ENABLED) {
+                                    FocusTelemetry.onBootReadiness(true, bootRetryIndex, 0L,
+                                            preferences != null, FinalDiagnostics.Stage.RECEIVER.name(), null);
+                                }
+                            }
+                            refreshStage = FinalDiagnostics.Stage.PM_VERIFY;
+                            next = verify(snapshot);
+                            nextStatus = Status.READY;
+                            bootRetryIndex = 0;
+                            scheduler.removeCallbacks(bootRetry);
+                            if (next.skippedRuleCount() > 0) {
+                                diagnostic.warn(FinalDiagnostics.Stage.RULE_ISOLATED,
+                                        new IllegalStateException("skipped unverified rules"));
+                                if (FocusTelemetry.ENABLED) {
+                                    FocusTelemetry.onRuleIsolated(snapshot.revision,
+                                            next.activeRuleCount(), next.skippedRuleCount());
+                                }
+                            }
                         }
                     } else {
-                        refreshStage = FinalDiagnostics.Stage.RECEIVER;
-                        bridge.ensureReceiverRegistered(onPackageOrUserChanged);
-                        refreshStage = FinalDiagnostics.Stage.PM_VERIFY;
-                        next = verify(snapshot);
-                        nextStatus = Status.READY;
                         bootRetryIndex = 0;
                         scheduler.removeCallbacks(bootRetry);
-                        if (next.skippedRuleCount() > 0) {
-                            diagnostic.warn(FinalDiagnostics.Stage.RULE_ISOLATED,
-                                    new IllegalStateException("skipped unverified rules"));
-                        }
+                        nextStatus = Status.DISABLED;
                     }
-                } else {
-                    bootRetryIndex = 0;
-                    scheduler.removeCallbacks(bootRetry);
-                    nextStatus = Status.DISABLED;
                 }
             }
         } catch (Exception | LinkageError failure) {
@@ -230,14 +276,25 @@ final class PolicyRuntime {
                 preferences = null;
             }
             if (refreshStage == FinalDiagnostics.Stage.CONTEXT || refreshStage == FinalDiagnostics.Stage.RECEIVER) {
-                scheduleBootRetry();
+                int attemptIdx = bootRetryIndex;
+                long delayMs = scheduleBootRetry();
+                if (FocusTelemetry.ENABLED) {
+                    FocusTelemetry.onBootReadiness(false, attemptIdx, delayMs,
+                            preferences != null, refreshStage.name(), failure);
+                }
             }
         }
+        long endMs = clock.now();
         synchronized (publicationLock) {
             if (generation == expected) {
-                live = new Live(next, clock.now());
+                live = new Live(next, endMs);
                 status = nextStatus;
             }
+        }
+        if (FocusTelemetry.ENABLED) {
+            FocusTelemetry.onPolicyRefresh(trigger.name(), nextStatus.name(), snapshotRev,
+                    snapshotEnabled, snapshotExp37, next.identityCount(), next.activeRuleCount(),
+                    next.skippedRuleCount(), Math.max(0L, endMs - startMs), liveKept);
         }
     }
 

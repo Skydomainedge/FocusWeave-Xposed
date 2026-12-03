@@ -26,6 +26,8 @@ import io.github.focusweave.R
 import io.github.focusweave.data.FocusRepository
 import io.github.focusweave.data.UiState
 import io.github.focusweave.ui.components.*
+import io.github.focusweave.ui.debug.DEBUG_TELEMETRY_UI_ENABLED
+import io.github.focusweave.ui.debug.DebugTelemetrySection
 import java.text.NumberFormat
 
 @Composable
@@ -159,6 +161,9 @@ fun OverviewScreen(
                 Text(stringResource(R.string.ov_safety_body), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (DEBUG_TELEMETRY_UI_ENABLED) {
+            item(key = "debug-telemetry") { DebugTelemetrySection(state = state) }
         }
     }
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dbg_p0_title">P0 On-Device Telemetry (Debug Only)</string>
+    <string name="dbg_p0_boundary_note">system_server hook telemetry streams asynchronously to logcat (FocusWeaveP0 / FW_P0_V1). Isolated by the Android app sandbox with zero extra permissions, this read-only panel shows app-side snapshot diagnostics and copy shortcuts.</string>
+    <string name="dbg_p0_channel_label">System Structured Log Channel</string>
+    <string name="dbg_p0_channel_value">Tag: FocusWeaveP0 · Prefix: FW_P0_V1 (JSONL)</string>
+    <string name="dbg_p0_client_events_label">App-Side Read-Only Event Ring</string>
+    <string name="dbg_p0_client_events_value">%1$d / %2$d events buffered</string>
+    <string name="dbg_p0_copy_collect_cmd">Copy Host Collection Command (collect_p0_log.py)</string>
+    <string name="dbg_p0_copy_logcat_cmd">Copy logcat Filter Command</string>
+    <string name="dbg_p0_copy_summary">Copy App-Side P0 Diagnostic JSON</string>
+    <string name="dbg_p0_copied_feedback">Copied to clipboard: %1$s</string>
+</resources>

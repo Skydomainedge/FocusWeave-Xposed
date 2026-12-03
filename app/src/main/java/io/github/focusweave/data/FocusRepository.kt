@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import io.github.focusweave.R
 import io.github.focusweave.ui.components.AppIconCache
+import io.github.focusweave.ui.debug.DEBUG_TELEMETRY_UI_ENABLED
+import io.github.focusweave.ui.debug.DebugClientLog
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +46,13 @@ class FocusRepository private constructor(context: Context) {
                 commitLocalLocked(encoded)
                 mutable.update { it.copy(snapshot = snapshot) }
                 localReady = true
+                if (DEBUG_TELEMETRY_UI_ENABLED) {
+                    DebugClientLog.record("LOCAL_INIT", "rev=${snapshot.revision} rules=${snapshot.rules.size}")
+                }
             } catch (e: Exception) {
+                if (DEBUG_TELEMETRY_UI_ENABLED) {
+                    DebugClientLog.record("LOCAL_INIT_ERR", e.javaClass.simpleName)
+                }
                 mutable.update { it.copy(localError = app.getString(R.string.dt_local_unavailable, formatError(e))) }
             }
         }; refresh() }
@@ -72,6 +80,9 @@ class FocusRepository private constructor(context: Context) {
                 val pkg = intent?.data?.schemeSpecificPart
                 if (pkg != null && RepositoryRules.shouldEvictIcon(action, replacing)) {
                     AppIconCache.evictPackage(pkg)
+                    if (DEBUG_TELEMETRY_UI_ENABLED) {
+                        DebugClientLog.record("ICON_EVICT", "action=${action?.substringAfterLast('.')} pkg=$pkg")
+                    }
                 }
                 refresh()
             }
@@ -139,6 +150,9 @@ class FocusRepository private constructor(context: Context) {
             commitLocalLocked(text)
             mutable.update { it.copy(snapshot = snapshot, localError = null,
                 sync = app.getString(R.string.dt_sync_pending, snapshot.revision), syncedRevision = null) }
+            if (DEBUG_TELEMETRY_UI_ENABLED) {
+                DebugClientLog.record("LOCAL_SAVE", "rev=${snapshot.revision} enabled=${snapshot.enabled} rules=${snapshot.rules.size}")
+            }
             true
         } catch (e: Exception) {
             mutable.update { it.copy(localError = app.getString(R.string.dt_local_save_failed, formatError(e)),
@@ -218,7 +232,13 @@ class FocusRepository private constructor(context: Context) {
                 }
             }
             mutable.update { it.copy(apps = apps, notices = notices.distinct().takeLast(30), loading = false) }
+            if (DEBUG_TELEMETRY_UI_ENABLED) {
+                DebugClientLog.record("SCAN_OK", "apps=${apps.size} rules=${safeRules.size} events=${reconciled.events.size}")
+            }
         } catch (e: Exception) {
+            if (DEBUG_TELEMETRY_UI_ENABLED) {
+                DebugClientLog.record("SCAN_ERR", e.javaClass.simpleName)
+            }
             mutable.update { it.copy(loading = false, scanError = app.getString(R.string.dt_scan_failed, formatError(e))) }
         }
     }
@@ -255,7 +275,13 @@ class FocusRepository private constructor(context: Context) {
             check(remote.getString("snapshot", null) == text) { app.getString(R.string.dt_framework_cache_mismatch) }
             check(service === bound) { app.getString(R.string.dt_connection_changed) }
             mutable.update { it.copy(sync = app.getString(R.string.dt_sync_submitted, snapshot.revision), syncedRevision = snapshot.revision) }
+            if (DEBUG_TELEMETRY_UI_ENABLED) {
+                DebugClientLog.record("REMOTE_SYNC", "rev=${snapshot.revision} api=$api")
+            }
         } catch (e: Exception) {
+            if (DEBUG_TELEMETRY_UI_ENABLED) {
+                DebugClientLog.record("REMOTE_SYNC_ERR", e.javaClass.simpleName)
+            }
             mutable.update { it.copy(sync = app.getString(R.string.dt_sync_failed, formatError(e)), syncedRevision = null) }
         }
     }
