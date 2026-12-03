@@ -23,22 +23,22 @@
 - [ ] **DSP 共存四组对照实测**：按 [DSP_COMPATIBILITY.md](DSP_COMPATIBILITY.md) 在实机完成无模块 / 仅 FocusWeave / 仅 DSP（如 ViPER legacy/AIDL）/ 两者共存对照验收。
 - [ ] **UI 与无障碍真机验收**：实测动态明暗色、200% 大字体、长英文折行、RTL / 伪语言、TalkBack 读屏、键盘焦点、窄窗/分屏与宽屏 `NavigationRail`、IME 返回顺序、底栏横滑与快速反转、动画缩放 `0` 切换及多 Launcher 图标遮罩。
 
-### P1 · 后端运行态稳定性修复（源码实审发现项）
+### P1 · 后端运行态稳定性修复（已完成代码与单测，待真机冷启动复测）
 
-- [ ] **根治开机 `RECEIVER` 注册 NPE**：调查 `onSystemServerStarting` 过早调用 `registerReceiverAsUser` 触发首次 `NullPointerException`（当前约 30 秒后重试恢复）的精确启动时序，改为在系统服务就绪后注册或采用退避重试，同时避免失败分支不必要地重置 `preferences`。
-- [ ] **消除每 30 秒周期刷新的短暂策略清空窗口**：当前 `PolicyRuntime` 周期刷新复用 `requestReload()` 会先将 `live` 置为 `Verified.EMPTY` 再枚举 PM；计划区分“变更失效立即清空”与“周期保活原子替换”，避免 30 秒间隔的瞬时透传毛刺。
-- [ ] **评估单规则身份失效的隔离粒度**：当前任一已启用规则因卸载/UID 变化失效会导致整份 `Verified` 快照降级为空；计划评估是否保持全局保守降级并在 UI/文档中强化提醒，或改为单条失效规则隔离并上报明确诊断状态。
+- [x] **根治开机 `RECEIVER` 注册 NPE**：在 `PolicyRuntime` 引入 `ServiceManager.checkService("activity" / "package")` 启动就绪探测与 `1s → 2s → 4s → 8s → 16s` 有界指数退避重试，且仅在 `PREF` 阶段故障时重置 `preferences`（已由 `PolicyRuntimeTest` 覆盖）。
+- [x] **消除每 30 秒周期刷新的短暂策略清空窗口**：拆分 `invalidateAndReload()`（变更/广播立即清空）与 `periodicRefresh()`（保活期间维持未过期快照、后台校验后按 `generation` 原子替换），消除 30 秒间隔的瞬时透传毛刺。
+- [x] **单条启用规则身份失效安全隔离**：`FocusPolicy.Verified` 保留严格唯一 UID 验证与共享 UID 排除，但仅跳过身份失效的单条启用规则并经 `FinalDiagnostics.Stage.RULE_ISOLATED` 低频告警，不牵连其余正常应用。
 
-### P2 · 前后端一致性与客户端体验打磨
+### P2 · 前后端一致性与客户端体验打磨（已完成）
 
-- [ ] **来源选择器拦截或标注共享 UID 应用**：在 `SourcesScreen` 与 `FocusRepository.updateRule()` 中同步后端策略，禁止将共享 UID 应用静默选入触发来源或明确提示其运行时不会被匹配。
-- [ ] **UI 细节对齐与本地化完善**：
+- [x] **来源选择器拦截并提示共享 UID 应用**：在 `SourceSelection`、`SourcesScreen` 与 `FocusRepository.updateRule()` 同步禁止新增共享 UID 来源并展示明确原因（已保存旧项仍允许取消）。
+- [x] **UI 细节对齐与本地化完善**：
   - 统一 `OverviewScreen` 与 `GuideScreen` 在宽屏（`>= 840dp`）下的 `32dp` 水平边距；
   - 在概览技术参数页区分 `SDK == 37`（实验）与 `SDK > 37`（不支持）；
-  - 将 `Models.kt` 中硬编码的中文配置校验异常迁移为结构化错误或本地化资源，消除英文界面混出中文提示的问题。
-- [ ] **扫描性能优化**：优化 `FocusRepository.scanLocked()` 每次 `onResume()` / 包广播时全量同步加载全部应用图标与重复调用 `getPackagesForUid()` 的开销，改为按需懒加载或增量缓存。
+  - 将 `Models.kt` 配置校验异常改造为结构化 `SnapshotValidationException` / `SnapshotError` 并经 `FocusRepository` 双语本地化，同时以 `BlockReason` 枚举收拢三处重复的阻断原因判定。
+- [x] **扫描性能优化**：`FocusRepository.scanLocked()` 改为单次 O(N) 遍历按 UID 分组替代 N 次 `getPackagesForUid()` IPC；`AppAvatar` 改为按可见项在 `Dispatchers.IO` 异步解码图标并配 96 项 `LruCache`。
 
-### P3 · 工程基建与跨平台自动化
+### P3 · 工程基建与跨平台自动化（已完成）
 
 - [x] **文档体系阶段一与阶段二重构**：已归档历史过程稿，统一设计/兼容/UI/DSP 权威规范，重写 `README.md` 与 `README_EN.md`，补全 `docs/USER_GUIDE.md`、`docs/DEVELOPMENT.md` 与 `CHANGELOG.md`。
-- [ ] **跨平台开发与 CI 门禁**：补充 `.gitattributes` 锁定 LF 行尾、修复 `tests/verify-ui.py` 在 Windows 下的 UTF-8 读取与行尾敏感问题、解耦过于僵化的历史源码冻结哈希，并新增 GitHub Actions PR/Push 自动测试与静态校验工作流。
+- [x] **跨平台开发与 GitHub Actions CI/CD 流水线（阶段三）**：新增 `.gitattributes` 锁定 LF、修复 `gradlew` POSIX 脚本、重构 `verify-ui.py`（显式 UTF-8 与结构不变量）与 `run-tests.sh`（自动探测 `android-37.0`）、新增 `tools/verify_docs.py`、在 `app/build.gradle` 升级 `buildToolsVersion = '37.0.0'` 并支持环境变量条件签名，建立 `.github/workflows/ci.yml` 四层自动门禁与 `.github/workflows/release.yml` 云端 Secrets 签名发布流水线。

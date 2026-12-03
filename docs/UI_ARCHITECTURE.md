@@ -70,7 +70,7 @@ flowchart LR
 | 最小触控区域 | Android 指南 + 产品余量 | 交互行最小高度 `64.dp`（高于 48dp 基线），图标按钮/文本按钮 ≥ `48.dp` |
 
 > [!NOTE]
-> **当前布局细节差异**：`AppScreens.kt` 的 `ScreenList` 在可用宽度 ≥ `840.dp` 时将水平内边距从 `20.dp` 扩展为 `32.dp`；`OverviewScreen` 与 `GuideScreen` 当前固定使用 `PaddingValues(20.dp)`，计划在后续迭代中统一。
+> **响应式水平边距统一**：五页（`OverviewScreen`、`GuideScreen`、`AppsScreen`、`RuleDetailScreen`、`SourcesScreen`）统一按 `BoxWithConstraints` 可用宽度在 `>= WeaveLayout.railThreshold (840.dp)` 时切换为 `WeaveLayout.wideGutter (32.dp)`，窄屏保持 `WeaveLayout.gutter (20.dp)`。
 
 ### 3.2 分组圆角与核心公共组件
 
@@ -81,7 +81,7 @@ flowchart LR
   - 末项：上 `extraSmall` / 下 `large`；
   - 组内列表项间距 `2.dp`；外层 `Surface` 与内部点击容器共享同一 `shape` 且先 `.clip(shape)` 再 `.clickable/.toggleable`，确保水波纹不越界。
 - **搜索胶囊（`WeaveComponents.kt` → `SearchField`）**：使用 `CircleShape` + 主题色边框（非聚焦 `1.dp outlineVariant`，聚焦 `2.dp primary`，颜色走 `fastEffectsSpec`）；IME 动作设为 `ImeAction.Search`，仅收起键盘并清除焦点，不触发多余配置写入。
-- **公共组件集（`WeaveComponents.kt`）**：统一暴露 `PageTitle`、`SectionTitle`、`GroupSurface`、`SettingSwitch`、`ChoiceRow`、`Notice`、`AppAvatar`（按 `MaterialTheme.shapes.medium` 裁剪）、`appBlockReason`、`MetaRow`、`SearchField`、`StateNotices`。
+- **公共组件集（`WeaveComponents.kt`）**：统一暴露 `PageTitle`、`SectionTitle`、`GroupSurface`、`SettingSwitch`、`ChoiceRow`、`Notice`、`AppAvatar`（按可见项在 `Dispatchers.IO` 异步解码图标并配 96 项 `LruCache`，按 `MaterialTheme.shapes.medium` 裁剪）、`appBlockReason`（基于 `Models.kt` 的唯一 `BlockReason` 枚举映射）、`MetaRow`、`SearchField`、`StateNotices`。
 - **图标体系**：
   - 桌面图标通过 `mipmap-anydpi-v26` 提供前景/背景自适应图层，在 `mipmap-anydpi-v33` 补充 `monochrome` 图层以支持 Android 13+ 主题图标；最终外轮廓由系统 Launcher 遮罩决定。
   - 应用内品牌标识 `drawable/ic_focusweave.xml` 自带透明圆角轮廓，不在 RTL 下镜像；仅方向性返回图标 `ic_ui_back.xml` 开启 `autoMirrored="true"`。
@@ -126,16 +126,16 @@ flowchart LR
   - 同 UID 不可新增；
   - 取消最后一项（或快速连点排队取消至空）不会静默写空，必须弹出 `AlertDialog` 经用户明确确认「使用所有合格来源」后才写入 `emptyList()`；取消或关闭对话框不产生任何配置写入。
 - **已保存不可用项**：已卸载或当前扫描未命中的历史来源会归入独立分组，保持包名可见并允许移除，不做自动替换或别名迁移。
-- **已知前后端差异（待后续修复）**：当前 `SourcesScreen` 与 `FocusRepository.updateRule()` 仅校验来源为普通应用 UID 且与目标不同 UID，尚未拦截或标灰共享 UID 应用；而后端 `PolicyRuntime.verify()` 会排除共享 UID，导致勾选共享 UID 来源后运行时不会匹配。
+- **共享 UID 一致性拦截**：`SourceSelection.update`、`SourcesScreen` 与 `FocusRepository.updateRule()` 同步禁止新增共享 UID 应用作为触发来源，并在候选列表中置灰展示明确原因（已保存的历史旧项仍允许取消勾选），与后端 `PolicyRuntime.verify()` 行为完全对齐。
 
 ---
 
 ## 6. 国际化、BiDi 与无障碍实现
 
-- **双语资源体系**：默认简体中文（`res/values/`）与完整英文（`res/values-en/`）一一对应，按职责划分前缀（`fw_`、`ov_`、`al_`、`rd_`、`sp_`、`gd_`、`dt_`），严禁在 UI/Repository 代码中硬编码业务字符串。
+- **双语资源体系**：默认简体中文（`res/values/`）与完整英文（`res/values-en/`）一一对应，按职责划分前缀（`fw_`、`ov_`、`al_`、`rd_`、`sp_`、`gd_`、`dt_`），严禁在 UI、Repository 与 `Models.kt` 代码中硬编码业务字符串（已由 `tests/verify-ui.py` 强制校验）。
 - **单语言应用名**：中文 `app_name = 焦点织控`，英文 `app_name = FocusWeave`，顶栏 `fw_brand` 直接引用 `@string/app_name`，由系统按应用 Locale 自动解析，无应用内语言切换器。
 - **占位符、复数与 BiDi**：全部格式化参数使用显式位置占位符（如 `%1$d`），所有计数使用 `plurals`（英文提供 `one/other`，中文提供 `other`）；包名与 UID 经 `BidiFormatter.getInstance().unicodeWrap(...)` 包装展示而不改变真实匹配键；技术数字经 `NumberFormat.getIntegerInstance(locale)` 格式化。
-- **已知本地化残留**：[`Models.kt`](../app/src/main/java/io/github/focusweave/data/Models.kt) 中的配置编码/解码校验异常仍为硬编码中文，当英文环境下触发保存失败时，本地化外层提示中可能夹带中文异常明细。
+- **结构化校验错误与阻断原因**：[`Models.kt`](../app/src/main/java/io/github/focusweave/data/Models.kt) 使用 `SnapshotValidationException(SnapshotError)` 与 `BlockReason` 枚举向 `FocusRepository` 与 UI 传递类型化错误，全部展示文案均经双语资源本地化。
 - **无障碍语义**：
   - `SettingSwitch`、`ChoiceRow`、`SourceChoice` 与概览主控行均由外层整行持有唯一交互回调与语义角色（`Role.Switch` / `Role.RadioButton` / `Role.Checkbox`），内部装饰控件清除重复语义（`clearAndSetSemantics`）；
   - `ChoiceRow` 压低策略组包裹 `selectableGroup()`；

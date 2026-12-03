@@ -1,25 +1,31 @@
 package io.github.focusweave.ui.components
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.shape.CircleShape
+import android.util.LruCache
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -35,8 +41,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import io.github.focusweave.R
+import io.github.focusweave.data.BlockReason
 import io.github.focusweave.data.InstalledApp
 import io.github.focusweave.data.UiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Product layout choices, not exported Material token values. */
 object WeaveLayout {
@@ -48,6 +57,12 @@ object WeaveLayout {
     val rowMinimum = 64.dp
     val readingWidth = 840.dp
     val railThreshold = 840.dp
+}
+
+private object AppIconCache {
+    private val cache = LruCache<String, ImageBitmap>(96)
+    fun get(key: String): ImageBitmap? = cache.get(key)
+    fun put(key: String, bitmap: ImageBitmap) { cache.put(key, bitmap) }
 }
 
 @Composable
@@ -134,10 +149,26 @@ fun Notice(title: String, body: String, isError: Boolean = false, onRetry: (() -
 
 @Composable
 fun AppAvatar(app: InstalledApp, size: Dp = 48.dp) {
-    val bitmap = remember(app.icon) {
-        runCatching { app.icon?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
+    val context = LocalContext.current
+    val key = "${app.packageName}:${app.uid}"
+    var bitmap by remember(key) { mutableStateOf(AppIconCache.get(key)) }
+    LaunchedEffect(key) {
+        if (bitmap == null) {
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.packageManager.getApplicationIcon(app.packageName)
+                        .toBitmap(96, 96)
+                        .asImageBitmap()
+                }.getOrNull()
+            }
+            if (loaded != null) {
+                AppIconCache.put(key, loaded)
+                bitmap = loaded
+            }
+        }
     }
-    if (bitmap != null) Image(bitmap, contentDescription = null, modifier = Modifier.size(size).clip(MaterialTheme.shapes.medium))
+    val rendered = bitmap
+    if (rendered != null) Image(rendered, contentDescription = null, modifier = Modifier.size(size).clip(MaterialTheme.shapes.medium))
     else Surface(modifier = Modifier.size(size), shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) {
         Box(contentAlignment = Alignment.Center) {
@@ -147,11 +178,11 @@ fun AppAvatar(app: InstalledApp, size: Dp = 48.dp) {
 }
 
 @Composable
-fun appBlockReason(app: InstalledApp): String? = when {
-    !app.ordinaryUid -> stringResource(R.string.fw_block_system_uid)
-    app.sharedUid -> stringResource(R.string.fw_block_shared_uid)
-    !app.enabled -> stringResource(R.string.fw_block_disabled)
-    else -> null
+fun appBlockReason(app: InstalledApp): String? = when (app.blockedReason) {
+    BlockReason.NON_ORDINARY_UID -> stringResource(R.string.fw_block_system_uid)
+    BlockReason.SHARED_UID -> stringResource(R.string.fw_block_shared_uid)
+    BlockReason.APP_DISABLED -> stringResource(R.string.fw_block_disabled)
+    null -> null
 }
 
 @Composable

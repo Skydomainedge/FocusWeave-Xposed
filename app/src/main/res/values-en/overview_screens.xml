@@ -32,6 +32,7 @@
     <string name="ov_api_unconfirmed">API ≥102 requirement not confirmed</string>
     <string name="ov_unavailable">Unavailable</string>
     <string name="ov_route">Runtime route</string>
+    <string name="ov_route_unsupported">API &gt; 37: outside supported range; module stays fully passthrough</string>
     <string name="ov_route_37">API 37: observation only by default; the unverified experiment requires explicit opt-in</string>
     <string name="ov_route_35">API 35–36: retain top / FGS focus eligibility checks</string>
     <string name="ov_route_32">API 32–34: separate focus compatibility route</string>

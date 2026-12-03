@@ -10,6 +10,7 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 
 [简体中文](./README.md) · **English**
 
+[![CI](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave?color=0ea5e9)](https://github.com/Skydomainedge/FocusWeave/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Xposed](https://img.shields.io/badge/Xposed-Modern%20API%20102-6366f1.svg)](#architecture)
@@ -63,8 +64,8 @@ A Modern **libxposed API 102** Xposed module for per-app Android audio focus man
 | **DSP Coexistence / Safety Paths / ARMv7a / UI** | Zero audio-layer intrusion; standalone dual-ABI builds | Static audit + DEX verification + UI contracts | Full physical-device acceptance still pending (see [Compatibility Matrix](./docs/COMPATIBILITY.md)) |
 
 > [!WARNING]
-> **Known Boot Issue & Operational Boundaries**  
-> 1. On Android 16 hardware, one boot-time `RECEIVER` registration `NullPointerException` was observed and recovered automatically after ~**30 seconds** via periodic retry; the root cause is not yet fixed.  
+> **Boot-Time Notes & Operational Boundaries**  
+> 1. On `v2.0.0` (Android 16 hardware), one boot-time `RECEIVER` registration `NullPointerException` was observed and recovered after ~30 seconds. The current codebase adds `ServiceManager` readiness checks and bounded exponential backoff (`1s → 16s`) verified by `PolicyRuntimeTest`, while **physical-device cold-boot regression is still pending**.  
 > 2. **Rules affect only subsequent focus events** and never forcibly resume paused or faded playback. "Submitted to the framework" in the UI confirms only remote-preference commit and interface-local cache consistency—not `system_server` receipt or audible output verification.
 
 ---
@@ -172,7 +173,7 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 | JDK / Gradle Wrapper | `21` (JVM 17 bytecode target) / `9.5.0` |
 | Android Gradle Plugin | `9.3.1` |
 | Kotlin / Compose Compiler | `2.4.21` |
-| Android SDK / Build Tools | `compileSdk 37` / `36.0.0` |
+| Android SDK / Build Tools | `compileSdk 37` (`android-37.0`) / `37.0.0` |
 | Compose UI / Material 3 | `1.12.0` / `1.5.0` |
 | `io.github.libxposed` API / Service | `102.0.0` |
 
@@ -180,17 +181,18 @@ Download one APK matching your system's supported app ABI from [GitHub Releases]
 # 1. Build unsigned standalone ABI release APKs + debug lint (use .\gradlew.bat on Windows)
 ./gradlew :app:assembleRelease :app:lintDebug
 
-# 2. Pure JDK backend/codec/hook/UI-logic tests + offline AOSP assertions (point ANDROID_JAR to Android 37)
-ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar" sh tests/run-tests.sh
+# 2. Pure JDK backend/codec/hook/production PolicyRuntime/UI-logic tests + offline AOSP assertions
+sh tests/run-tests.sh
 
-# 3. UI source & bilingual resource contract checks (use LF checkout + -X utf8 on Windows)
+# 3. Static source/i18n contract & documentation link checks
 python3 -E tests/verify-ui.py
+python3 -E tools/verify_docs.py
 
 # 4. Static APK / DEX verifier (keep Python assertions enabled; do not pass -O)
 python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 ```
 
-`:app:assembleRelease` produces two unsigned standalone ABI APKs. Signing keys never enter the repository or CI; official releases are signed locally and published via `.github/workflows/publish-release.yml` after strict SHA-256 and source-tag verification.
+`:app:assembleRelease` automatically falls back to unsigned dual-ABI APKs when no signing environment variables are set locally. Continuous verification runs via [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), and official releases are built, signed ephemerally from GitHub Secrets, verified with `apksigner verify` + 16 KB `zipalign`, and published draft-first by [`.github/workflows/release.yml`](./.github/workflows/release.yml).
 
 ---
 
@@ -201,10 +203,9 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - [x] **Limited Device Log Verification & Probe Removal (`preview.3`–`preview.4`)**: Single-device Android 16 core `GAIN` evidence, complete removal of temporary probe code, formal bounded `FinalDiagnostics`, and `tools/verify_apk.py`
 - [x] **Material 3 Expressive Five-Screen UI & Motion (`preview.5`–`preview.8`)**: Dynamic theming, adaptive rail/bar, grouped corner shapes, reciprocal tab slide, live reduced-motion observer, inert exit isolation, and single-language localized app naming
 - [x] **Initial Formal Release & Documentation Overhaul (`v2.0.0`)**: Standalone ARM64/ARMv7a packages, draft-first release workflow, single-source-of-truth docs, and bilingual README portal
+- [x] **Phase 3 Engineering, CI/CD & Runtime Hardening**: GitHub Actions 4-stage CI + ephemeral Secrets signing release pipeline, `.gitattributes` (LF), zero-flicker `PolicyRuntime` periodic refresh, boot-time readiness check + exponential backoff, single-rule identity isolation with `PolicyRuntimeTest`, shared-UID source blocking, O(N) scan + lazy LRU avatars, unified wide margins, and localized `Models.kt` validation errors
 - [ ] **Upcoming Priorities (see [`docs/ROADMAP.md`](./docs/ROADMAP.md))**:
-  - **P0 Physical-Device Regression**: Probe-free `v2.0.0` audible testing, gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation;
-  - **P1 Runtime Stability Fixes**: Resolve boot-time `RECEIVER` NPE timing, eliminate the brief `Verified.EMPTY` window during `PolicyRuntime`'s 30-second periodic refresh, and evaluate finer-grained isolation when a single enabled rule's identity becomes invalid;
-  - **P2 Consistency & Tooling**: Block or flag shared-UID candidates in `SourcesScreen`, align `OverviewScreen`/`GuideScreen` wide-screen margins, localize `Models.kt` validation errors, add `.gitattributes` (LF), and introduce PR/Push CI workflows.
+  - **P0 Physical-Device Regression**: Probe-free audible & cold-boot testing, gain 2/3/`APP_CALLBACK`/safety paths, ARMv7a, cross-ROM, 4-state DSP coexistence, and TalkBack/RTL/200%-font UI validation.
 
 ---
 

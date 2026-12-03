@@ -55,11 +55,12 @@
     <string name="sp_clear">Clear restriction and use all eligible sources</string>
     <string name="sp_target_blocked">The target does not have an ordinary app UID; sources cannot be edited.</string>
     <string name="sp_search">Search source name, package or UID</string>
-    <string name="sp_filter_help">Ordinary app UIDs in the current user only. Same-UID sources cannot be added. Limit: 32; deselect an entry to make room.</string>
+    <string name="sp_filter_help">Ordinary app UIDs in the current user only. Same-UID and shared-UID apps cannot be added. Limit: 32; deselect an entry to make room.</string>
     <string name="sp_empty">No matching sources</string>
     <string name="sp_empty_help">Change your search or show system apps. Only visible ordinary app UIDs in the current user are listed. Retry if scanning failed.</string>
     <string name="sp_candidates">Choose sources · saved immediately</string>
     <string name="sp_same_uid">Same UID as the target: cannot be added; saved entries can be removed.</string>
+    <string name="sp_shared_uid">Shared UID app: excluded by the backend and cannot be added; saved entries can be removed.</string>
     <string name="sp_limit">The limit of 32 has been reached. Deselect another source first.</string>
     <string name="sp_unavailable">Saved but unavailable</string>
     <string name="sp_unavailable_help">No eligible app found in the current scan. It will not be replaced automatically; you can deselect it.</string>

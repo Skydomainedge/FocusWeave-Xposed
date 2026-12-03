@@ -10,7 +10,7 @@
     <string name="dt_app_unavailable">The app is uninstalled or not visible. Refresh the list; changes were not saved.</string>
     <string name="dt_save_blocked">Save rejected: %1$s</string>
     <string name="dt_source_limit">Save rejected: each rule can select at most 32 sources</string>
-    <string name="dt_source_invalid">Save rejected: sources must have regular app UIDs and cannot share the target UID</string>
+    <string name="dt_source_invalid">Save rejected: sources must have unique regular app UIDs and cannot share the target UID or use a shared UID</string>
     <string name="dt_local_commit_failed">Local commit returned false</string>
     <string name="dt_local_cache_mismatch">Local interface cache mismatch</string>
     <string name="dt_sync_pending">Not synced: local revision %1$d is waiting to be sent</string>
@@ -38,4 +38,10 @@
     <string name="dt_blocked_uid">System / non-regular app UID: only appId 10000–19999 can be configured</string>
     <string name="dt_blocked_shared_uid">Shared UIDs cannot be controlled independently; enabling is rejected</string>
     <string name="dt_blocked_disabled">The app is disabled; its rule cannot be enabled</string>
+    <string name="dt_err_rule_limit">Configuration limit exceeded: at most 128 rules, and revision must be non-negative</string>
+    <string name="dt_err_source_limit">Source limit exceeded: at most 32 sources per rule</string>
+    <string name="dt_err_duplicate_sources">Sources cannot contain duplicates</string>
+    <string name="dt_err_json_limit">JSON payload limit exceeded: at most 65536 characters</string>
+    <string name="dt_err_round_trip">Shared backend round-trip validation mismatch</string>
+    <string name="dt_err_strict_decode">Configuration failed strict shared backend validation (schema / types / UID / bounds / JSON syntax)</string>
 </resources>

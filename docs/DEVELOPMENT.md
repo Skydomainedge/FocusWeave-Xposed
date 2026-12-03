@@ -86,8 +86,9 @@ sh tests/run-tests.sh
 2. **`PolicyTest`**：纯 JDK（无 `android.jar`、无 `org.json`）验证安全门、gain 1–4、polite、sources、不可变快照与 `JsonSyntax`；
 3. **`CodecTest`**：使用锁定 SHA-256 的 `tests/lib/android-json-0.0.20131108.vaadin1.jar` 验证 Schema 1 严格解码与 2000 组畸形 JSON 模糊测试；
 4. **`HookFlowTest` & `DiagnosticsTest`**：验证双 Hook 链、安装回滚、字段读写失败永久 disarm、异常单次传播及 60 秒限频日志；
-5. **`SourceSelectionTest` & `RouteMotionTest`**：纯 Java 验证来源增删防误空及路由拓扑与 RTL 方向符号；
-6. **`tests/verify-aosp.py`**：复核离线 AOSP 结构契约。
+5. **`PolicyRuntimeTest`**：直接运行生产 `PolicyRuntime` 状态机（确定性假时钟 / 调度器 / 系统桥），覆盖开机就绪检查与 `1s→16s` 指数退避、`RECEIVER` NPE 不销毁 `preferences`、30s 周期刷新无闪烁原子替换、变更/广播立即失效、代际防覆盖、60s 过期与时钟回拨及单规则安全隔离诊断；
+6. **`SourceSelectionTest` & `RouteMotionTest`**：纯 Java 验证来源增删防误空（含共享 UID 拦截）及路由拓扑与 RTL 方向符号；
+7. **`tests/verify-aosp.py`**：复核离线 AOSP 结构契约。
 
 ### 3.3 Gradle 构建与 Lint 检查
 

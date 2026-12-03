@@ -30,6 +30,7 @@
     <string name="ov_api_unconfirmed">尚未确认满足 API ≥102</string>
     <string name="ov_unavailable">未取得</string>
     <string name="ov_route">运行路线</string>
+    <string name="ov_route_unsupported">API &gt; 37：超出支持范围，模块保持完全透传</string>
     <string name="ov_route_37">API 37：默认只观察，实验需显式开启，兼容性未验证</string>
     <string name="ov_route_35">API 35–36：保留 top / FGS 焦点资格检查</string>
     <string name="ov_route_32">API 32–34：独立焦点适配路线</string>

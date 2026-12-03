@@ -10,6 +10,7 @@
 
 **简体中文** · [English](./README_EN.md)
 
+[![CI](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/Skydomainedge/FocusWeave/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Skydomainedge/FocusWeave?color=0ea5e9)](https://github.com/Skydomainedge/FocusWeave/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Xposed](https://img.shields.io/badge/Xposed-Modern%20API%20102-6366f1.svg)](#architecture)
@@ -63,8 +64,8 @@
 | **DSP 共存 / 安全场景 / ARMv7a / UI 验收** | 零音频层侵入；独立双 ABI 分发 | 静态审计 + DEX 验包 + 源码契约 | 均未完成实机全量验收（详见 [兼容矩阵](./docs/COMPATIBILITY.md)） |
 
 > [!WARNING]
-> **已知启动期现象与使用边界**  
-> 1. 在 Android 16 真机上曾观察到一次开机 `RECEIVER` 注册 `NullPointerException`，约 **30 秒**后随周期重试自动恢复并持续工作，根因尚未修复；  
+> **已知启动期边界与使用说明**  
+> 1. 在 `v2.0.0`（Android 16 真机）上曾观察到一次开机 `RECEIVER` 注册 `NullPointerException` 并在 ~30 秒后自动恢复；当前代码已完成 `ServiceManager` 就绪检查与 1s→16s 指数退避重试修复并通过 `PolicyRuntimeTest` 单元测试，**跨机冷启动真机复测仍待执行**；  
 > 2. **配置仅作用于后续焦点事件**，不会强行恢复已经暂停或淡出的播放；UI 显示的「已提交至框架」仅表示远程偏好接口 commit 与缓存一致，不代表 `system_server` Hook 接收或真实听感回执。
 
 ---
@@ -172,7 +173,7 @@ flowchart TB
 | JDK / Gradle Wrapper | `21`（字节码目标 JVM 17） / `9.5.0` |
 | Android Gradle Plugin | `9.3.1` |
 | Kotlin / Compose Compiler | `2.4.21` |
-| Android SDK / Build Tools | `compileSdk 37` / `36.0.0` |
+| Android SDK / Build Tools | `compileSdk 37` (`android-37.0`) / `37.0.0` |
 | Compose UI / Material 3 | `1.12.0` / `1.5.0` |
 | `io.github.libxposed` API / Service | `102.0.0` |
 
@@ -180,17 +181,18 @@ flowchart TB
 # 1. 构建未签名独立 ABI Release APK 与 Debug Lint（Windows 请用 .\gradlew.bat）
 ./gradlew :app:assembleRelease :app:lintDebug
 
-# 2. 纯 JDK 后端/编解码/模拟 Hook/UI 逻辑测试与 AOSP 离线断言（须指定 Android 37 android.jar）
-ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar" sh tests/run-tests.sh
+# 2. 纯 JDK 后端/编解码/模拟 Hook/生产 PolicyRuntime/UI 逻辑测试与 AOSP 离线断言（自动探测 ANDROID_HOME 下的 android-37.0）
+sh tests/run-tests.sh
 
-# 3. UI 源码与双语资源契约检查（Windows 建议设置 LF 克隆与 -X utf8）
+# 3. 源码/双语契约与文档链接检查
 python3 -E tests/verify-ui.py
+python3 -E tools/verify_docs.py
 
 # 4. 静态 DEX / 元数据验包（须开启断言，勿加 -O）
 python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 ```
 
-`:app:assembleRelease` 输出两个未签名 ABI APK；签名材料不在仓库，公开发布通过本地签名 + `.github/workflows/publish-release.yml` 哈希校验后以 Draft-First 方式发布。
+`:app:assembleRelease` 在本地未设置签名环境变量时自动输出未签名双 ABI APK；持续集成由 [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) 执行四层全量门禁，正式版本通过 [`.github/workflows/release.yml`](./.github/workflows/release.yml) 经 GitHub Secrets 云端临时签名、`apksigner verify` 校验与 16 KB 对齐检查后以 Draft-First 方式发布。
 
 ---
 
@@ -201,10 +203,9 @@ python3 tools/verify_apk.py app/build/outputs/apk/release/*.apk
 - [x] **有限真机日志验证与探针拆除（`preview.3`–`preview.4`）**：Android 16 单机核心路径对照验证、彻底移除临时探针、保留 `FinalDiagnostics` 并建立 `verify_apk.py` DEX 静态验包
 - [x] **Material 3 Expressive 五页重构与动效打磨（`preview.5`–`preview.8`）**：动态明暗色、宽窄屏自适应、动态分组圆角、底栏整页横滑、减动效实时监听、退场隔离与单语言双语命名
 - [x] **首个正式 Release 与文档体系现代化（`v2.0.0`）**：独立 ARM64 / ARMv7a 分发、安全发版流水线、文档单一真相源重构与双语门户建设
+- [x] **工程化基建与运行态稳定性加固（阶段三）**：GitHub Actions 四层 CI 门禁与云端签名发布流水线、`.gitattributes`（LF）、修复 `PolicyRuntime` 30s 周期刷新无闪烁与开机 `RECEIVER` 退避重试、单规则身份安全隔离与生产 `PolicyRuntimeTest`、共享 UID 来源拦截、O(N) 扫描与图标懒加载、宽屏边距统一及 `Models.kt` 校验本地化
 - [ ] **下一阶段重点演进（详见 [`docs/ROADMAP.md`](./docs/ROADMAP.md)）**：
-  - **P0 真机回归矩阵**：`v2.0.0` 无探针独立听感回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测；
-  - **P1 运行态稳定性修复**：根治开机 `RECEIVER` NPE、消除 `PolicyRuntime` 每 30 秒刷新短暂清空 `live` 窗口、评估单规则身份失效的隔离粒度；
-  - **P2 体验与工程基建**：来源选择器拦截/标注共享 UID、`OverviewScreen`/`GuideScreen` 宽屏边距统一、`Models.kt` 错误本地化、`.gitattributes` 与 PR 自动 CI 门禁。
+  - **P0 真机回归矩阵**：无探针版本独立听感与冷启动回归、gain 2/3/`APP_CALLBACK`/安全场景、ARMv7a、跨 ROM、DSP 四组对照与 UI 无障碍实测。
 
 ---
 

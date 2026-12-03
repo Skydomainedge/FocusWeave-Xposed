@@ -6,6 +6,24 @@
 
 ## [Unreleased]
 
+### CI/CD & Tooling (Phase 3A)
+- **GitHub Actions 四层 CI 与云端签名发布流水线**：
+  - 新增 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：在每次 `master` 推送与 PR 自动安装 `platforms;android-37.0` 与 `build-tools;37.0.0`，依次执行静态契约/文档链接检查 → 纯 JDK 单测 → Debug/Release/Lint 构建 → `tools/verify_apk.py` 与 `zipalign -c -P 16 -v 4` 16 KB 对齐校验并上传制品；
+  - 新增 [`.github/workflows/release.yml`](.github/workflows/release.yml)（退役旧 `publish-release.yml`）：支持 Tag 发布与无密钥手动演练，全门禁通过后由 GitHub Secrets 临时解码签名（构建后 `shred -u` + `always()` 擦除）、执行 `apksigner verify` 与可选 `SIGNING_CERT_SHA256` 证书指纹锁定、生成 `build-receipt.json` 与 `SHA256SUMS` 并 Draft-First 发布；
+  - 在 [`app/build.gradle`](app/build.gradle) 升级 `buildToolsVersion = '37.0.0'` 并新增环境变量驱动的条件 `signingConfigs.release`（本地无密钥自动回退未签名构建）；
+  - 新增 [`.gitattributes`](.gitattributes) 锁定 LF 行尾，修复上游历史损坏的 POSIX [`gradlew`](gradlew) 启动脚本，重构 [`tests/verify-ui.py`](tests/verify-ui.py)（显式 UTF-8、移除阻碍演进的 preview.4 逐字节冻结哈希、强化 Modern Xposed API 102 与安全红线不变量），标准化 [`tests/run-tests.sh`](tests/run-tests.sh) 跨平台 SDK 自动探测，新增 [`tools/verify_docs.py`](tools/verify_docs.py)。
+
+### Runtime Stability & Backend Tests (Phase 3B)
+- **消除 `PolicyRuntime` 每 30 秒周期刷新策略闪烁**：区分变更/广播触发的 `invalidateAndReload()`（立即清空）与周期保活触发的 `periodicRefresh()`（保持未过期快照运行，后台验证完毕后按 `generation` 原子替换）。
+- **根治开机 `RECEIVER` 注册 NPE 竞态**：新增 `ServiceManager`（`activity` / `package`）系统服务就绪检查与 `1s → 2s → 4s → 8s → 16s` 有界指数退避重试，仅在 `PREF` 阶段故障时重置 `preferences` 监听。
+- **单条规则身份失效安全隔离**：`FocusPolicy.Verified` 保留严格唯一 UID 校验与共享 UID 排除，将身份失配的单条启用规则安全隔离并经 `FinalDiagnostics.Stage.RULE_ISOLATED` 低频告警，不再牵连其余正常应用的规则。
+- **补齐生产 `PolicyRuntime` 单元测试**：新增 [`tests/PolicyRuntimeTest.java`](tests/PolicyRuntimeTest.java) 并纳入 `tests/run-tests.sh` 与 CI 门禁，清理 `FocusPolicy.Reason` 历史遗留枚举项与 `FocusAccess` 冗余字段引用。
+
+### Client Consistency, Performance & Polish (Phase 3C)
+- **来源选择器拦截共享 UID**：在 `SourceSelection`、`SourcesScreen` 与 `FocusRepository.updateRule()` 统一阻止新增共享 UID 触发来源并给出双语提示（已保存旧项仍可取消）。
+- **扫描与图标性能优化**：`FocusRepository.scanLocked()` 改用单次 O(N) 按 UID 分组替代 N 次 `getPackagesForUid()` IPC；`AppAvatar` 改为 `Dispatchers.IO` 按可见项异步解码图标并配 96 项 `LruCache`。
+- **界面一致性与完整本地化**：统一 `OverviewScreen` / `GuideScreen` 在 `>= 840dp` 下的 `32dp` 宽屏边距；概览页明确区分 `SDK == 37`（实验）与 `SDK > 37`（不支持）；将 `Models.kt` 校验异常改为结构化 `SnapshotValidationException` 并完整接入中英双语资源，以 `BlockReason` 枚举消除三处重复逻辑。
+
 ### Documentation
 - **文档体系重构（阶段一 & 阶段二）**：
   - 归档 9 份 `preview` 阶段历史过程记录、内部合同与 Skill 日志至 [`docs/archive/`](docs/archive/README.md)；

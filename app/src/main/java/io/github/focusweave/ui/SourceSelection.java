@@ -7,8 +7,12 @@ import java.util.List;
 public final class SourceSelection {
     private SourceSelection() {}
     public static List<String> update(List<String> current, String packageName, boolean selected, boolean sameUid) {
+        return update(current, packageName, selected, sameUid, false);
+    }
+    public static List<String> update(List<String> current, String packageName, boolean selected,
+                                      boolean sameUid, boolean sharedUid) {
         if (selected) {
-            if (current.contains(packageName) || sameUid || current.size() >= 32) return current;
+            if (current.contains(packageName) || sameUid || sharedUid || current.size() >= 32) return current;
             List<String> next = new ArrayList<>(current);
             next.add(packageName);
             return next;

@@ -135,17 +135,18 @@ sequenceDiagram
 [`PolicyRuntime`](../app/src/main/java/io/github/focusweave/hook/PolicyRuntime.java) 由单条名为 `FocusWeave-policy` 的 `HandlerThread` 独占全部远程偏好读取、系统 `Context` 获取、广播监听与 `PackageManager` 查询：
 
 - **多用户 PM 验证**：按已启用规则涉及的 `userId = uid / 100000` 创建对应用户 `Context`（上限 `16` 个用户、累计 `8192` 个包项），对每个普通 UID 调用 `pm.getPackagesForUid(uid)`，仅当唯一对应当前包名时才写入不可变 `identities` 映射；所有共享 UID 包均被排除。
-- **失效与刷新**：通过 `registerReceiverAsUser(..., UserHandle.ALL, ...)` 监听全用户包增删改及 `USER_REMOVED` / `USER_STOPPED` / `USER_UNLOCKED` 广播；另每 `30` 秒定时刷新一次，超过 `60` 秒未成功刷新的快照在 `current()` 读取时视为过期并返回 `Verified.EMPTY`。
-- **并发防覆盖**：每次重载递增 `generation`，后台任务提交时校验 `generation == expected` 防止过期任务覆盖最新状态。
+- **启动就绪探测与退避重试**：在注册全用户包/用户广播接收器前，通过 `ServiceManager.checkService("activity" / "package")` 检查核心系统服务是否已发布；未就绪或早期 `RECEIVER` 注册失败时采用有界指数退避（`1s → 2s → 4s → 8s → 16s`，之后汇入 30s 正常周期），且仅在 `PREF` 阶段故障时重置 `preferences` 监听，避免开机竞态拖延至 30 秒。
+- **双路径刷新与并发防覆盖**：
+  - **失效重载（`invalidateAndReload()`）**：由偏好变更或包/用户广播触发，立即将 `live` 置空确保身份变更瞬时安全；
+  - **周期保活刷新（`periodicRefresh()`）**：由 30 秒定时器触发，后台验证期间保留未过期 `live` 快照避免瞬时透传闪烁，完成后按 `generation == expected` 原子替换（若刷新失败或超过 `60` 秒 `MAX_AGE_MS`，仍降级为 `Verified.EMPTY`）。
 
-### 7.3 当前实现的工程边界（源码实审披露）
+### 7.3 当前实现的工程边界
 
-以下行为已在当前源码中确认，属于设计取舍或待后续迭代优化项（见 [ROADMAP.md](ROADMAP.md)）：
+以下行为已在当前源码中确认并保持诚实边界：
 
-1. **单规则身份失效联动整份暂停**：`FocusPolicy.Verified` 构造时校验每一条已启用规则的 `(uid, packageName)` 均存在于 `identities` 中；一旦某个已启用规则的应用卸载、重装变 UID 或变为共享 UID（且用户尚未打开 FocusWeave 触发清理），整份策略会保守降级为 `Verified.EMPTY`，直到重新同步清理。
-2. **周期刷新的短暂清空窗口**：当前 30 秒周期任务复用 `requestReload()`，在后台重新枚举 `PackageManager` 前会先将 `live` 置为 `EMPTY`，期间短暂透传至系统默认行为。
-3. **启动期广播注册竞态**：`onSystemServerStarting` 首次刷新可能早于 AMS 服务就绪，导致 `registerReceiverAsUser` 抛出 `InvocationTargetException(NullPointerException)` 并延后约 30 秒随周期任务自动恢复。
-4. **前后端用户范围不对称**：后端支持最多 16 个 Android user 验证，但客户端 UI 仅扫描当前用户且写入单份 `focusweave / snapshot`；共享 UID 过滤在 UI 来源页尚未显式拦截（后端仍会排除，不会误触发）。
+1. **单规则身份安全隔离**：`FocusPolicy.Verified` 构造时仍要求 `identities` 仅含唯一普通 UID 且排除共享 UID；当某条已启用规则因对应应用卸载、重装变 UID 或变为共享 UID 而身份失配时，该条规则会被安全隔离跳过并经 `FinalDiagnostics.Stage.RULE_ISOLATED` 低频告警，不再牵连同一快照中的其余正常应用规则。
+2. **前后端用户范围不对称**：后端支持最多 16 个 Android user 验证，但客户端 UI 仅扫描当前用户且写入单份 `focusweave / snapshot`；客户端来源选择器现已在 UI 与 Repository 层同步拦截共享 UID 来源（与后端一致）。
+3. **运行态真机验证边界**：`PolicyRuntime` 状态机（含无闪烁周期刷新、开机退避与单规则隔离）已由 [`tests/PolicyRuntimeTest.java`](../tests/PolicyRuntimeTest.java) 在 JVM 上确定性覆盖，但跨 ROM 真机冷启动复测仍待执行。
 
 ---
 

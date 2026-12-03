@@ -10,7 +10,7 @@
     <string name="dt_app_unavailable">应用已卸载或不可见，请刷新；未保存修改</string>
     <string name="dt_save_blocked">拒绝保存：%1$s</string>
     <string name="dt_source_limit">拒绝保存：每条规则最多选择 32 个来源</string>
-    <string name="dt_source_invalid">拒绝保存：来源须为普通应用 UID，且不能与目标同 UID</string>
+    <string name="dt_source_invalid">拒绝保存：来源须为独立普通应用 UID，不能与目标同 UID 或使用共享 UID</string>
     <string name="dt_local_commit_failed">本地 commit 返回 false</string>
     <string name="dt_local_cache_mismatch">本地接口缓存不一致</string>
     <string name="dt_sync_pending">未同步：本地 revision %1$d 待发送</string>
@@ -38,4 +38,10 @@
     <string name="dt_blocked_uid">系统 / 非普通应用 UID：仅 appId 10000–19999 可配置</string>
     <string name="dt_blocked_shared_uid">共享 UID 无法独立控制，拒绝启用</string>
     <string name="dt_blocked_disabled">应用已停用，不可启用规则</string>
+    <string name="dt_err_rule_limit">配置超限：最多 128 条规则，revision 不可为负</string>
+    <string name="dt_err_source_limit">来源超限：每条规则最多 32 个来源</string>
+    <string name="dt_err_duplicate_sources">来源不可重复</string>
+    <string name="dt_err_json_limit">JSON 超限：最多 65536 字符</string>
+    <string name="dt_err_round_trip">共享后端往返校验不一致</string>
+    <string name="dt_err_strict_decode">配置未通过共享后端严格校验（schema / 类型 / UID / 数量 / JSON 语法）</string>
 </resources>

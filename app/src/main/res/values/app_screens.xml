@@ -55,11 +55,12 @@
     <string name="sp_clear">清空限制，使用所有合格来源</string>
     <string name="sp_target_blocked">目标不是普通应用 UID，不能编辑来源。</string>
     <string name="sp_search">搜索来源名称、包名或 UID</string>
-    <string name="sp_filter_help">仅当前用户普通应用 UID；同 UID 不可新增，最多 32 个。满额后可先取消。</string>
+    <string name="sp_filter_help">仅当前用户普通应用 UID；同 UID 与共享 UID 不可新增，最多 32 个。满额后可先取消。</string>
     <string name="sp_empty">没有匹配来源</string>
     <string name="sp_empty_help">修改搜索或显示系统应用。只列出当前用户可见的普通应用 UID；扫描异常可重试。</string>
     <string name="sp_candidates">选择来源 · 即时保存</string>
     <string name="sp_same_uid">与目标同 UID：不可新增；已保存项可取消。</string>
+    <string name="sp_shared_uid">共享 UID 应用：后端排除共享 UID，不可新增；已保存项可取消。</string>
     <string name="sp_limit">已达到 32 个上限，请先取消其他来源。</string>
     <string name="sp_unavailable">已保存但暂不可用</string>
     <string name="sp_unavailable_help">未在当前扫描中找到合格应用；不会自动替换，可取消选择。</string>

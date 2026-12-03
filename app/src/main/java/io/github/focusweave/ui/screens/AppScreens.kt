@@ -36,10 +36,10 @@ private fun UiState.ruleFor(app: InstalledApp): Rule = snapshot.rules.find {
 @Composable
 private fun ScreenList(listState: LazyListState, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val margin = if (maxWidth >= 840.dp) 32.dp else 20.dp
+        val margin = if (maxWidth >= WeaveLayout.railThreshold) WeaveLayout.wideGutter else WeaveLayout.gutter
         LazyColumn(
             state = listState,
-            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+            modifier = Modifier.widthIn(max = WeaveLayout.readingWidth).fillMaxSize(),
             contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
             content = content
@@ -225,9 +225,11 @@ fun SourcesScreen(
         itemsIndexed(visible, key = { _, source -> "source_${source.packageName}" }) { index, source ->
             val checked = source.packageName in rule.sources
             val sameUid = source.uid == app.uid
-            val enabled = app.ordinaryUid && (checked || (!sameUid && rule.sources.size < 32))
+            val sharedUid = source.sharedUid
+            val enabled = app.ordinaryUid && (checked || (!sameUid && !sharedUid && rule.sources.size < 32))
             val reason = when {
                 sameUid -> stringResource(R.string.sp_same_uid)
+                sharedUid -> stringResource(R.string.sp_shared_uid)
                 !checked && rule.sources.size >= 32 -> stringResource(R.string.sp_limit)
                 else -> null
             }
@@ -237,7 +239,7 @@ fun SourcesScreen(
                 if (!value && rule.sources.size == 1) confirmClear = true
                 else repository.updateRule(app.packageName) { current ->
                     val next = io.github.focusweave.ui.SourceSelection.update(
-                        current.sources, source.packageName, value, sameUid)
+                        current.sources, source.packageName, value, sameUid, sharedUid)
                     // Queued rapid removals must not silently broaden to an empty whitelist.
                     // Only the explicitly confirmed dialog below may save an empty list.
                     current.copy(sources = next)
@@ -281,8 +283,11 @@ private fun SourceChoice(
     val interactionAllowed = LocalWeaveInteractionAllowed.current
     val containerColor = if (checked) MaterialTheme.colorScheme.secondaryContainer
         else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (checked) MaterialTheme.colorScheme.onSecondaryContainer
-        else MaterialTheme.colorScheme.onSurface
+    val contentColor = when {
+        checked -> MaterialTheme.colorScheme.onSecondaryContainer
+        enabled -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(color = containerColor, contentColor = contentColor, shape = shape,
         modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape)

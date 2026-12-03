@@ -24,14 +24,14 @@
 | `35` | Android 15 (`android-15.0.0_r1`) | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，总开关 + 有效规则 | loss 与资格链已核验 | 未测 |
 | `36` | Android 16 (`android-16.0.0_r1`) | `API35_36_RETAINS_TOP_FGS_ELIGIBILITY`，总开关 + 有效规则 | loss 与资格链已核验 | **有限核心日志已验（`preview.3` 单机）**；`v2.0.0` 无探针包待独立回归 |
 | `37` | 暂无本地发布源码基线 | `API37_EXPERIMENTAL_UNVERIFIED`，默认透传，须显式开启 `experimental37` 且完整契约匹配 | 未核验 | 未测 |
-| `< 32` / `> 37` | 超出目标范围 | `FocusAccess` 直接拒绝安装，完全透传（注：UI 技术参数页当前将 `>= 37` 统一展示为 API 37 文案） | — | 不支持 |
+| `< 32` / `> 37` | 超出目标范围 | `FocusAccess` 直接拒绝安装，完全透传；UI 技术参数页明确区分 `SDK == 37`（实验）与 `SDK > 37`（不支持） | — | 不支持 |
 
 ### 已有单机有限证据摘要（API 36 · `preview.3`）
 
 在 OnePlus PJZ110（Android 16 / API 36，`2.0.0-preview.3` / `versionCode 20002`）上曾通过临时探针采集到连续 15 分钟无丢行的持久模块日志（详细归档见 [preview3-device-acceptance.md](archive/preview3-device-acceptance.md)）：
 
 - **已观察通过的核心路径**：`isSystemServer=true`、`INSTALL_OK`、远程配置多次发布与身份映射加载正常；Spotify 与 B 站之间普通媒体 `GAIN` 的 `KEEP_COMMITTED`（11 次，含受打断保护 9 次与主动礼让 2 次）及独立放行对照 `PASS`（9 次，涵盖 `SOURCE_MISMATCH` / `RULE_NOT_ENABLED` / `POLICY_DEFAULT`）与 `dumpsys` 记录吻合；全程无 `INSTALL_FAIL`、`DISARM` 或 `SYSTEM_THROW`。
-- **已观察到的启动异常**：开机首次刷新触发 `RECEIVER` 阶段 `InvocationTargetException(NullPointerException)`，约 30 秒后随周期重试自动恢复并持续工作；根因尚未修复。
+- **已观察到的启动异常**：`preview.3` / `v2.0.0` 开机首次刷新曾触发 `RECEIVER` 阶段 `InvocationTargetException(NullPointerException)` 并于约 30 秒后自动恢复；当前源码已通过系统服务就绪探测与 `1s→16s` 退避重试在单元测试层修复，仍待真机冷启动复测。
 - **未涵盖部分**：实际双路听感、gain 2/3、`APP_CALLBACK`、`forceDuck`、通话/VoIP/闹钟/导航/speech、外部策略、共享 UID/多用户、蓝牙路由、ARMv7a 真机、跨 ROM、DSP 共存、UI 渲染/无障碍/动效以及 `v2.0.0` 无探针包独立回归**均尚未验证**。
 
 ---
@@ -68,9 +68,10 @@
 | 编解码与模糊测试 | `tests/CodecTest.java` | Schema 1 严格解码、越界/重复键/非法类型全盘降级、2000 组畸形输入鲁棒性 | `RemotePreferences` 跨进程同步与监听 |
 | 模拟 Hook 链测试 | `tests/HookFlowTest.java` | 双 Hook 配对、`mFocusLossWasNotified` 语义、`APP_CALLBACK` ThreadLocal 隔离与嵌套恢复、安装回滚、写失败/读失败永久 disarm、原链异常仅传播一次 | 真实 ART Hook、生产 `PolicyRuntime` worker/PM/广播生命周期 |
 | 诊断限频测试 | `tests/DiagnosticsTest.java` | 仅输出 `stage/class/rootcauseClass`、60s 限频、时钟回拨、异常吞没与环状 cause 防护 | Android `Log` / LSPosed 日志通道可用性 |
-| UI 纯逻辑单测 | `tests/SourceSelectionTest.java`、`tests/RouteMotionTest.java` | 来源增删幂等/满额/末项防误空、路由拓扑与 LTR/RTL 符号方向 | Compose 渲染、触摸命中与动画帧率 |
+| 生产运行态单测 | `tests/PolicyRuntimeTest.java` | 真实生产 `PolicyRuntime` 状态机：开机服务未就绪与 `1s→16s` 退避、`RECEIVER` NPE 保留 `preferences`、30s 周期无闪烁原子替换、广播/偏好立即失效、代际防覆盖、60s 过期、单规则隔离与 `RULE_ISOLATED` 告警 | 真实 `system_server` AMS/PMS 交互与跨 ROM 冷启动时序 |
+| UI 纯逻辑单测 | `tests/SourceSelectionTest.java`、`tests/RouteMotionTest.java` | 来源增删幂等/满额/共享 UID 拦截/末项防误空、路由拓扑与 LTR/RTL 符号方向 | Compose 渲染、触摸命中与动画帧率 |
 | AOSP 离线断言 | `tests/verify-aosp.py` | API 32–36 公开 AOSP 源码方法/字段/调用契约 | OEM 魔改 ROM、API 37 或运行时兼容 |
-| UI 源码与资源契约 | `tests/verify-ui.py` | 路由/状态所有权、无探针/无额外权限、圆角/动效/图标结构、中英资源与占位符对齐（注：脚本默认假定 LF 与 UTF-8 环境） | 视觉观感、大字体、TalkBack、RTL 或 Locale 实机切换 |
+| 源码与资源契约 | `tests/verify-ui.py`、`tools/verify_docs.py` | Modern Xposed API 102 元数据与安全红线、路由/状态所有权、无探针/无额外权限、圆角/动效/图标结构、中英资源与占位符对齐、`Models.kt` 零中文硬编码及文档链接有效性 | 视觉观感、大字体、TalkBack、RTL 或 Locale 实机切换 |
 | APK 静态验包 | `tools/verify_apk.py` | ZIP/CRC、Modern Xposed 元数据、入口类无参构造、无框架/旧版 API 打包、无临时探针类/字符串、原生库仅含 `libandroidx.graphics.path.so` | 设备安装兼容、运行稳定性与真实听感 |
 
 ---
@@ -91,10 +92,10 @@
 | 已失焦、fade limbo、直接/延迟内层调用 | 不恢复旧失焦，不撤销已有 fade，不误配对 | 全部未测 |
 | `targetSdk >= 35` 后台无 FGS / 顶部 / 具备 FGS | 原请求资格与拒绝/延迟语义完整保留（API 35/36 重点） | 全部未测 |
 | 当前用户、次用户、同 UID、跨用户、共享 UID | 完整 UID 校验准确，模糊身份保守拒绝 | 全部未测 |
-| 包增删改、应用卸载、用户停止/删除/解锁 | 广播失效、30s 刷新、60s 过期与单规则失效联动行为 | 全部未测 |
+| 包增删改、应用卸载、用户停止/删除/解锁 | 广播失效、30s 无闪烁刷新、60s 过期与单规则失效隔离行为 | 全部未测 |
 | 请求交错、嵌套、异常、进程死亡、`abandon` | 原链执行一次、Ticket 清理、栈生命周期正常 | 全部未测 |
 | 签名不符、安装半途失败、运行期契约失败 | 原子回滚 / 永久 disarm 透传，无 `system_server` 崩溃 | 全部未测 |
-| 开机冷启动与 `RECEIVER` 注册恢复 | 记录是否存在首次 NPE 及重试恢复时延 | API 36 曾观察到首次 NPE 约 30s 恢复；待根治并跨 ROM 复测 |
+| 开机冷启动与 `RECEIVER` 注册恢复 | 验证服务就绪探测与 `1s→16s` 退避修复后是否消除首次 NPE 并缩短恢复时延 | 已有代码修复与单测，待跨 ROM 实机复测 |
 | 扬声器 / 有线 / USB / 蓝牙及 DSP 共存 | 无新增路由、PCM、volume、音效会话干预 | 全部未测 |
 | ARMv7a（32 位）设备与独立包安装 | ABI 匹配、UI 渲染与 Hook 正常 | 全部未测 |
 

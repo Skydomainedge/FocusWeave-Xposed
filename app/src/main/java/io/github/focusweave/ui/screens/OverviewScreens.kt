@@ -28,7 +28,24 @@ import io.github.focusweave.data.UiState
 import io.github.focusweave.ui.components.*
 import java.text.NumberFormat
 
-// Dimensions are product choices from CONTRACT.md, not additional Material tokens.
+@Composable
+private fun ResponsiveList(
+    listState: LazyListState,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val margin = if (maxWidth >= WeaveLayout.railThreshold) WeaveLayout.wideGutter else WeaveLayout.gutter
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(horizontal = margin, vertical = WeaveLayout.gutter),
+            verticalArrangement = Arrangement.spacedBy(WeaveLayout.sectionGap),
+            content = content
+        )
+    }
+}
+
+// Dimensions are product choices from UI_ARCHITECTURE.md, not additional Material tokens.
 // The route owner constrains readable width and consumes scaffold / IME insets.
 @Composable
 fun OverviewScreen(
@@ -41,12 +58,7 @@ fun OverviewScreen(
     var technicalExpanded by rememberSaveable { mutableStateOf(false) }
     val activeCount = state.snapshot.rules.count { it.enabled }
     val configuredCount = state.snapshot.rules.size
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
+    ResponsiveList(listState) {
         item(key = "local-control") {
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -118,7 +130,8 @@ fun OverviewScreen(
                         MetaRow(stringResource(R.string.ov_framework_api), state.api?.let { localeNumber(it) } ?: stringResource(R.string.ov_unavailable))
                         MetaRow(stringResource(R.string.ov_api_requirement), stringResource(if (state.connected && (state.api ?: 0) >= 102) R.string.ov_api_met else R.string.ov_api_unconfirmed))
                         MetaRow(stringResource(R.string.ov_route), stringResource(when {
-                            Build.VERSION.SDK_INT >= 37 -> R.string.ov_route_37
+                            Build.VERSION.SDK_INT > 37 -> R.string.ov_route_unsupported
+                            Build.VERSION.SDK_INT == 37 -> R.string.ov_route_37
                             Build.VERSION.SDK_INT >= 35 -> R.string.ov_route_35
                             else -> R.string.ov_route_32
                         }))
@@ -153,12 +166,7 @@ fun OverviewScreen(
 @Composable
 fun GuideScreen(listState: LazyListState) {
     var detailsExpanded by rememberSaveable { mutableStateOf(false) }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
+    ResponsiveList(listState) {
         item(key = "intro") { PageTitle(stringResource(R.string.gd_title), stringResource(R.string.gd_intro)) }
         item(key = "start") {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

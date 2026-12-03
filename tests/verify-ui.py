@@ -144,8 +144,10 @@ check('revision = Math.addExact(mutable.value.snapshot.revision, 1L)' in repo an
       'no revision migration, only normal save increments')
 check('val newSources = next.sources - old.sources.toSet()' in repo,
       'source guard validates additions')
-check('source == null || !source.ordinaryUid || source.uid == current.uid' in repo,
-      'ordinary and distinct UID validation preserved')
+check('source == null || !source.ordinaryUid || source.uid == current.uid || source.sharedUid' in repo,
+      'ordinary, distinct and non-shared UID source validation preserved')
+check('R.string.sp_shared_uid' in apps and 'Build.VERSION.SDK_INT > 37 -> R.string.ov_route_unsupported' in overview,
+      'shared UID source block hint and SDK > 37 unsupported route messaging wired')
 check('installed.blockedReason != null && r.enabled' in repo and 'installed.uid != r.uid' in repo,
       'scan invalidation safety retained')
 check('"system" in selected -> app.getString(R.string.dt_scope_system_selected)' in repo and
@@ -257,7 +259,7 @@ for key, source in zh.items():
         check('other' in a and 'other' in b, 'plural other fallback: ' + key[1])
         check(all(sorted(param.findall(v)) == sorted(param.findall(a['other'])) for v in list(a.values()) + list(b.values())),
               'plural positional contract: ' + key[1])
-for p in ui_paths + [SRC / 'data/FocusRepository.kt']:
+for p in ui_paths + [SRC / 'data/FocusRepository.kt', SRC / 'data/Models.kt']:
     body = read_utf8(p)
     check(not re.search(r'"[^"\n]*[\u4e00-\u9fff][^"\n]*"', body), 'no Chinese UI literal: ' + p.name)
     check(not re.search(r'Text\(\s*"[^"\n]+"', body), 'no bare Text business phrase: ' + p.name)
